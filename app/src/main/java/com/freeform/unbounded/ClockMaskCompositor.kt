@@ -134,6 +134,7 @@ internal object ClockMaskCompositor {
             return
         }
         superWallpaper = true
+        VideoDepthPolicy.clearStockDepthLayers(target)
         if (target.javaClass.name == PANEL_CLASS) {
             (field(target, "beginToAodAnim") as? Boolean)?.let { active ->
                 if (active != aodTransition) {

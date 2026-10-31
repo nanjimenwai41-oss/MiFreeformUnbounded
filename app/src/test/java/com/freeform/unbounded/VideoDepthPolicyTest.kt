@@ -45,9 +45,9 @@ class VideoDepthPolicyTest {
     }
 
     @Test
-    fun recognizesStockSubjectMaskDepthReadiness() {
-        assertTrue(VideoDepthPolicy.isDepthInputReady(ReadySuperWallpaperTarget()))
-        assertFalse(VideoDepthPolicy.isDepthInputReady(PlainClockTarget()))
+    fun superWallpaperRejectsInheritedStockDepthReadiness() {
+        assertFalse(VideoDepthPolicy.shouldEnableDepthEffect(ReadySuperWallpaperTarget(), false))
+        assertFalse(VideoDepthPolicy.shouldEnableDepthEffect(ReadySuperWallpaperTarget(), true))
     }
 
     @Test
@@ -64,8 +64,7 @@ class VideoDepthPolicyTest {
     }
 
     @Test
-    fun subjectMaskDepthEffectTurnsOnOnlyForReadySuperWallpaper() {
-        assertTrue(VideoDepthPolicy.shouldEnableDepthEffect(ReadySuperWallpaperTarget(), false))
+    fun ordinaryWallpaperKeepsItsStockDepthSetting() {
         assertFalse(VideoDepthPolicy.shouldEnableDepthEffect(PlainClockTarget(), false))
         assertTrue(VideoDepthPolicy.shouldEnableDepthEffect(PlainClockTarget(), true))
     }
@@ -177,12 +176,47 @@ class VideoDepthPolicyTest {
     }
 
     @Test
-    fun forceStaticSubjectDepthEnablesPanelAndInteractorState() {
-        val target = StaticDepthPanelFixture()
-
-        assertTrue(VideoDepthPolicy.forceStaticSubjectDepth(target))
+    fun videoToSuperClearsPendingParseAndStockSurface() {
+        val target = StockDepthPanelFixture()
+        val interactor = target.keyguardDepthInteractor
+        val parse = interactor.depthParseJob!!
+        assertFalse(VideoDepthPolicy.clearStockDepthLayers(target))
+        assertFalse(parse.cancelled)
         assertTrue(target.depthEffectEnable)
-        assertTrue(target.keyguardDepthInteractor.depthEffectEnableInner)
+        assertEquals(0, interactor.removals)
+
+        target.mKeyguardWallpaperType = "super_wallpaper"
+        assertTrue(VideoDepthPolicy.clearStockDepthLayers(target))
+        assertTrue(parse.cancelled)
+        assertNull(interactor.depthParseJob)
+        assertFalse(interactor.isDepthFileParsing)
+        assertFalse(interactor.depthEffectEnableInner)
+        assertFalse(interactor.depthVideoEnable)
+        assertFalse(target.depthEffectEnable)
+        assertNull(interactor.videoDepthSurfaceHolder)
+        assertEquals(1, interactor.removals)
+    }
+
+    @Test
+    fun repeatedSuperCleanupDoesNotReenterSurfaceRemovalOrTouchNextVideo() {
+        val target = StockDepthPanelFixture().apply { mKeyguardWallpaperType = "super_wallpaper" }
+        val interactor = target.keyguardDepthInteractor
+        interactor.onRemove = { assertFalse(VideoDepthPolicy.clearStockDepthLayers(target)) }
+        assertTrue(VideoDepthPolicy.clearStockDepthLayers(target))
+        assertTrue(VideoDepthPolicy.clearStockDepthLayers(target))
+        assertEquals(1, interactor.removals)
+
+        target.mKeyguardWallpaperType = "video"
+        val newParse = ParseJobFixture()
+        val newSurface = Any()
+        interactor.depthParseJob = newParse
+        interactor.videoDepthSurfaceHolder = newSurface
+        interactor.depthVideoEnable = true
+        assertFalse(VideoDepthPolicy.clearStockDepthLayers(target))
+        assertFalse(newParse.cancelled)
+        assertTrue(interactor.depthVideoEnable)
+        assertEquals(newSurface, interactor.videoDepthSurfaceHolder)
+        assertEquals(1, interactor.removals)
     }
 
     @Test
@@ -213,13 +247,31 @@ class VideoDepthPolicyTest {
         val mDepthVideoReady = true
     }
 
-    private class StaticDepthPanelFixture {
-        var depthEffectEnable = false
-        val keyguardDepthInteractor = StaticDepthInteractorFixture()
+    private class StockDepthPanelFixture {
+        var mKeyguardWallpaperType = "video"
+        var depthEffectEnable = true
+        val keyguardDepthInteractor = StockDepthInteractorFixture()
     }
 
-    private class StaticDepthInteractorFixture {
-        var depthEffectEnableInner = false
+    private class StockDepthInteractorFixture {
+        var depthEffectEnableInner = true
+        var depthVideoEnable = true
+        var isDepthFileParsing = true
+        var depthParseJob: ParseJobFixture? = ParseJobFixture()
+        var videoDepthSurfaceHolder: Any? = Any()
+        var removals = 0
+        var onRemove: (() -> Unit)? = null
+
+        fun removeVideoDepthSurface() {
+            removals++
+            onRemove?.invoke()
+            videoDepthSurfaceHolder = null
+        }
+    }
+
+    private class ParseJobFixture {
+        var cancelled = false
+        fun cancel() { cancelled = true }
     }
 
     private class NestedSwitchableTarget {

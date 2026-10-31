@@ -393,6 +393,8 @@ class FreeformHook : XposedModule() {
                 config.superWallpaperDepthEnabled
             rule.action == HookAction.OBSERVE_AOD_CLOCK_TRANSITION ->
                 config.superWallpaperDepthEnabled
+            rule.action == HookAction.OBSERVE_VIDEO_DEPTH_CHAIN ->
+                config.superWallpaperDepthEnabled
             rule.action == HookAction.ADAPT_VIDEO_DEPTH_SOURCE ->
                 config.superWallpaperDepthEnabled
             rule.action == HookAction.OBSERVE_VIDEO_DEPTH_RENDER_PATH ->
@@ -676,40 +678,19 @@ class FreeformHook : XposedModule() {
 
             HookAction.ENABLE_SUPER_WALLPAPER_VIDEO_DEPTH -> {
                 val target = chain.getThisObject()
-                val stockResult = chain.proceed()
-                val superTarget = VideoDepthPolicy.isSuperWallpaperTarget(target)
-                val subjectReady = superTarget && VideoDepthPolicy.isDepthInputReady(target)
-                if (method.name == "isWallpaperSupportDepth" && subjectReady) {
-                    VideoDepthPolicy.applyVideoDepth(target)
-                    logLimited(
-                        Log.INFO,
-                        hookId,
-                        "Enabled stock Super wallpaper subject-mask depth support; " +
-                            "stock=$stockResult subjectMask=true",
-                    )
-                    true
-                } else if (method.name == "updateShowDepthState" && subjectReady) {
-                    // The stock setting remains 0 for Super wallpapers on this
-                    // build. Enable only the already-existing SystemUI static
-                    // subject-mask evaluator for this panel instance.
-                    val forced = VideoDepthPolicy.forceStaticSubjectDepth(target)
-                    logLimited(
-                        Log.INFO,
-                        hookId,
-                        "Enabled SystemUI subject-mask depth state for Super wallpaper; " +
-                            "stock=$stockResult subjectMask=true forced=$forced",
-                    )
-                    stockResult
-                } else if (superTarget) {
-                    logLimited(
-                        Log.INFO,
-                        hookId,
-                        "Observed Super wallpaper depth method=${method.name}: " +
-                            "kept stock=$stockResult subjectMask=$subjectReady",
-                    )
-                    stockResult
+                if (VideoDepthPolicy.isSuperWallpaperTarget(target)) {
+                    ClockMaskCompositor.refresh(target)
+                    val result = when (method.name) {
+                        "updateDeductedImageView" -> null
+                        "isWallpaperSupportDepth", "getDepthEffectEnable" ->
+                            VideoDepthPolicy.shouldEnableDepthEffect(target, chain.proceed() == true)
+                        "setWallpaperSupportDepth" -> chain.proceed(arrayOf(false))
+                        else -> chain.proceed()
+                    }
+                    ClockMaskCompositor.refresh(target)
+                    result
                 } else {
-                    stockResult
+                    chain.proceed()
                 }
             }
 
@@ -718,9 +699,10 @@ class FreeformHook : XposedModule() {
                 if (VideoDepthPolicy.isSuperWallpaperTarget(target)) {
                     VideoDepthPolicy.contextOf(target)?.let(SuperWallpaperFrameBridge::installSystemUiReceiver)
                     SuperWallpaperFrameBridge.registerDepthConsumer(target)
+                    false
+                } else {
+                    chain.proceed()
                 }
-                // CI74 只裁剪时钟，不再为了复制壁纸而强制创建视频前景 Surface。
-                chain.proceed()
             }
 
             HookAction.PROVIDE_SUPER_WALLPAPER_DEPTH_FRAME -> {
@@ -786,7 +768,11 @@ class FreeformHook : XposedModule() {
                 val superTarget = VideoDepthPolicy.isSuperWallpaperTarget(target)
                 if (superTarget) SuperWallpaperFrameBridge.registerDepthConsumer(target)
                 val args = chain.getArgs()
-                val result = chain.proceed()
+                // The native mask has no stock video Surface or crop_subject
+                // input. Queuing either coroutine can reinstall the old layer.
+                val result = if (superTarget && method.name in setOf("initDepthBitmapAvoid", "updateVideoDepthSurface")) {
+                    null
+                } else chain.proceed()
                 if (superTarget) {
                     val keyguardShowing = if (method.name == "updateVideoDepthVisibility") {
                         args.getOrNull(1) as? Boolean

@@ -56,6 +56,7 @@ internal object VideoDepthPolicy {
     )
     private val foregroundSourceRect = Rect()
     private val foregroundDestinationRect = Rect()
+    private val clearingStockDepth = ThreadLocal.withInitial { false }
 
     private enum class WallpaperIdentity {
         SUPER,
@@ -152,34 +153,9 @@ internal object VideoDepthPolicy {
     fun shouldForceDepthEffect(): Boolean =
         superWallpaperActive.get() && SuperWallpaperFrameBridge.hasDepthFrame()
 
-    /**
-     * HyperOS exposes a ready flag for the stock subject-mask path. A path on
-     * disk is deliberately not considered here: those files can belong to the
-     * previous wallpaper session and are not proof that this Super wallpaper
-     * supplied a current foreground layer.
-     */
-    fun isDepthInputReady(target: Any?): Boolean {
-        if (!isSuperWallpaperTarget(target)) return false
-        val ready = (target?.let {
-            readObject(
-                it,
-                "isDepthVideoReady",
-                "getDepthVideoReady",
-                "mDepthVideoReady",
-                "depthVideoReady",
-            )
-        } as? Boolean) == true
-        // A subject mask can survive an image -> Super wallpaper transition
-        // on the same SystemUI object. It is not proof that this session has a
-        // live renderer frame, so never use it to open the video Surface path.
-        return ready
-    }
-
+    /** Super wallpapers use the clock mask, never the previous stock subject layer. */
     fun shouldEnableDepthEffect(target: Any?, current: Boolean): Boolean =
-        current || (
-            isSuperWallpaperTarget(target) &&
-                (isDepthInputReady(target) || SuperWallpaperFrameBridge.hasDepthFrame())
-            )
+        !isSuperWallpaperTarget(target) && current
 
     fun contextOf(target: Any?): Context? = target?.let(::findContext) ?: processContext()
 
@@ -233,55 +209,35 @@ internal object VideoDepthPolicy {
         return bounds
     }
 
-    /**
-     * Re-enables the static subject-mask evaluator after MIUI's stock state
-     * update clears it for Super wallpapers. The fields are deliberately
-     * resolved on the live objects: their names and owning class have moved
-     * between HyperOS revisions, while the state itself remains private.
-     */
-    fun forceStaticSubjectDepth(target: Any?): Boolean {
+    /** Called on the UI thread. The shared foreground parent also contains clocks. */
+    fun clearStockDepthLayers(target: Any?): Boolean {
         val receiver = target ?: return false
-        // Settings callbacks are delivered through an inner handler whose
-        // `this$0` points at the panel controller. Resolve both shapes so a
-        // callback cannot immediately overwrite the verified-frame state.
-        val candidates = listOfNotNull(
-            receiver,
-            readObject(receiver, "this\$0", "this0", "outer"),
-        ).distinct()
-        var forced = false
-        candidates.forEach { candidate ->
-            val panelEnabled = writeMember(
-                candidate,
-                true,
-                "depthEffectEnable",
-                "mDepthEffectEnable",
-            )
-            // KeyguardDepthInteractor owns the inner switch directly on the
-            // current HyperOS build. The nested lookup covers panel-owned
-            // instances while the direct write covers the interactor itself.
-            val directInteractorEnabled = writeMember(
-                candidate,
-                true,
-                "depthEffectEnableInner",
-                "mDepthEffectEnableInner",
-            )
-            val interactor = readObject(
-                candidate,
-                "keyguardDepthInteractor",
-                "mKeyguardDepthInteractor",
-                "getKeyguardDepthInteractor",
-            )
-            val interactorEnabled = interactor?.let {
-                writeMember(
-                    it,
-                    true,
-                    "depthEffectEnableInner",
-                    "mDepthEffectEnableInner",
-                )
-            } ?: false
-            forced = forced || panelEnabled || directInteractorEnabled || interactorEnabled
+        if (clearingStockDepth.get() == true || !isSuperWallpaperTarget(receiver)) return false
+        val owner = if (receiver.javaClass.name == "com.android.keyguard.depth.KeyguardDepthInteractor") {
+            receiver
+        } else readObject(receiver, "keyguardDepthInteractor") ?: return false
+        clearingStockDepth.set(true)
+        try {
+            // A parse started by the old video wallpaper can resume after the
+            // wallpaper identity changes. Cancel it before clearing its output.
+            cancelPendingDepthParse(owner)
+            writeMember(owner, false, "isDepthFileParsing")
+            writeMember(owner, false, "depthEffectEnableInner")
+            writeMember(owner, false, "depthVideoEnable")
+            writeMember(receiver, false, "depthEffectEnable")
+            (readObject(owner, "deductedImageView") as? android.widget.ImageView)?.let { image ->
+                if (image.drawable != null) image.setImageDrawable(null)
+            }
+            if (readObject(owner, "videoDepthSurfaceHolder") != null) {
+                restoreForegroundLayerElevation(owner)
+                // The vendor method removes both TextureViews and unregisters
+                // holder listeners. Do not hide their shared clock container.
+                invokeNoArg(owner, "removeVideoDepthSurface")
+            }
+            return true
+        } finally {
+            clearingStockDepth.set(false)
         }
-        return forced
     }
 
     /**

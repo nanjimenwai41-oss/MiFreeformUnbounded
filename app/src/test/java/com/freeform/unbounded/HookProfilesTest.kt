@@ -1,6 +1,7 @@
 package com.freeform.unbounded
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -152,6 +153,25 @@ class HookProfilesTest {
     @Test
     fun everyConfiguredUiProfileHasRules() {
         assertTrue(HookProfiles.systemUi.all { it.rules.isNotEmpty() })
+    }
+
+    @Test
+    fun stockCutoutAndSurfaceEntrypointsReachSuperWallpaperIsolationHooks() {
+        val rules = HookProfiles.systemUi
+            .first { it.className == "com.android.keyguard.depth.KeyguardDepthInteractor" }.rules
+        assertEquals(
+            HookAction.ENABLE_SUPER_WALLPAPER_VIDEO_DEPTH,
+            rules.first { it.matches("updateDeductedImageView", "void", emptyList()) }.action,
+        )
+        assertEquals(
+            HookAction.OBSERVE_VIDEO_DEPTH_CHAIN,
+            rules.first { it.matches("updateVideoDepthSurface", "void", emptyList()) }.action,
+        )
+        assertEquals(
+            HookAction.OBSERVE_VIDEO_DEPTH_CHAIN,
+            rules.first { it.matches("initDepthBitmapAvoid", "void", listOf("android.graphics.Bitmap", "android.net.Uri")) }.action,
+        )
+        assertFalse(rules.any { it.matches("updateDeductedImageView", "void", listOf("boolean")) })
     }
 
     @Test

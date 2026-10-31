@@ -25,7 +25,7 @@ internal enum class HookAction {
     ESTABLISH_SUPER_WALLPAPER_SESSION,
     /** Prepares inputs consumed by the native dynamic-video depth evaluator. */
     PREPARE_VIDEO_DEPTH_INPUT,
-    /** Observes the real SystemUI video-depth state machine without changing results. */
+    /** Keeps stock cutout/video layers out of the Super-wallpaper clock-mask path. */
     OBSERVE_VIDEO_DEPTH_CHAIN,
     /** 监听当前 OS4 DEX 已核实的锁屏/AOD 联动动画入口。 */
     OBSERVE_AOD_CLOCK_TRANSITION,
@@ -482,9 +482,8 @@ internal object HookProfiles {
         ),
         ClassHookProfile(
             "com.android.keyguard.depth.KeyguardDepthInteractor",
-            // updateDeductedImageView is present in both profiles. The depth
-            // state handler must win so a verified Bitmap can bypass the
-            // stock crop_subject-file-only coroutine.
+            // The state handler blocks the stock crop_subject parser for
+            // Super wallpapers before it can reload a previous video's cutout.
             listOf(enableSuperWallpaperVideoDepth, observeVideoDepthChain),
         ),
         ClassHookProfile(
