@@ -4,7 +4,7 @@
 
 A freeform-window, lock-screen glass-clock, and Super-wallpaper depth module for HyperOS 3/4.
 
-[Stable v3.1.0](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.0) · [Prerelease v3.1.1-rc.1](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.1-rc.1) · [Changelog](CHANGELOG.md)
+[Stable v3.1.0](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.0) · [Prerelease v3.1.1-rc.2](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.1-rc.2) · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -37,7 +37,7 @@ Prereleases are for testing. Stable users can stay on v3.1.0. Each release page 
 - Brief foreground/clock-mask misalignment can occur during AOD-to-lock-screen transitions.
 - Depth recovery after a full cold boot and before the first unlock has not completed device testing.
 
-See the [release notes](releases/v3.1.1-rc.1.md) for details.
+See the [release notes](releases/v3.1.1-rc.2.md) for details.
 
 ## Reporting problems
 

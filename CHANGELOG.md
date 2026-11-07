@@ -4,7 +4,7 @@
 
 ## 中文
 
-### v3.1.1-rc.2 · 待发布
+### v3.1.1-rc.2 · 2026-11-07 · 预发布
 
 - 修复普通动态壁纸切换到超级壁纸后，上一张壁纸的抠图前景残留：取消旧解析任务、清空静态抠图并移除原厂视频前景层。
 - 超级壁纸仅使用时钟遮罩，不再沿用普通动态壁纸的抠图就绪状态；切回普通壁纸后恢复原厂景深处理。
@@ -380,7 +380,7 @@
 
 ## English
 
-### v3.1.1-rc.2 · Unreleased
+### v3.1.1-rc.2 · 2026-11-07 · Prerelease
 
 - Clears the previous live wallpaper's cutout when switching to a Super wallpaper by cancelling its parser and removing its static image and stock video layers.
 - Super wallpapers use the clock mask without inheriting stock cutout readiness. Switching back to an ordinary wallpaper preserves stock depth handling.

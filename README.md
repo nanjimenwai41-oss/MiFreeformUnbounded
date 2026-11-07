@@ -4,7 +4,7 @@
 
 适用于 HyperOS 3/4 的自由窗口、锁屏玻璃时钟与超级壁纸景深模块。
 
-[下载正式版 v3.1.0](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.0) · [下载预发布版 v3.1.1-rc.1](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.1-rc.1) · [更新日志](CHANGELOG.md)
+[下载正式版 v3.1.0](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.0) · [下载预发布版 v3.1.1-rc.2](https://github.com/nanjimenwai41-oss/MiFreeformUnbounded/releases/tag/v3.1.1-rc.2) · [更新日志](CHANGELOG.md)
 
 ## 功能
 
@@ -37,7 +37,7 @@ v3.1.0、v3.0.2-beta.2 及 CI.94 的同签名版本可覆盖升级。公开 v3.0
 - AOD 转入锁屏时，可能短暂出现前景轮廓与时钟遮罩不同步。
 - 整机冷启动及首次解锁前的景深恢复尚未完成验证。
 
-具体限制见[发布说明](releases/v3.1.1-rc.1.md)。
+具体限制见[发布说明](releases/v3.1.1-rc.2.md)。
 
 ## 反馈
 
