@@ -91,6 +91,12 @@ jobs:
       - name: Verify packaged native library
         run: python tools/verify-native.py --variant debug
 
+      - name: Verify APK 16 KB ZIP alignment
+        run: |
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -type f -name zipalign | sort -V | tail -n 1)
+          test -n "$ZIPALIGN"
+          "$ZIPALIGN" -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
