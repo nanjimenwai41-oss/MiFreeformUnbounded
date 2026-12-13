@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalConfiguration
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.foundation.layout.padding
@@ -50,7 +49,6 @@ import com.freeform.unbounded.RestartScopes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Icon
 
@@ -158,7 +156,7 @@ internal fun DeviceInfoCard(info: HomeDeviceInfo?) {
             onClick = { showMore = true },
         )
     }
-    OverlayDialog(
+    Os4Dialog(
         show = showMore,
         title = "超级壁纸版本",
         onDismissRequest = { showMore = false },

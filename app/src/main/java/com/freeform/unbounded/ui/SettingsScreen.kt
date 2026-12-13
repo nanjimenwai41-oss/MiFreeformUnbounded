@@ -17,11 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -40,6 +38,7 @@ internal fun SettingsScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur)
     val colors = MiuixTheme.colorScheme
+    Os4Surface(backdrop) {
     Scaffold(topBar = {
         BlurredBar(backdrop) {
             TopAppBar(title = "设置", largeTitle = "设置", scrollBehavior = scrollBehavior,
@@ -73,5 +72,6 @@ internal fun SettingsScreen(
                 }
             }
         }
+    }
     }
 }

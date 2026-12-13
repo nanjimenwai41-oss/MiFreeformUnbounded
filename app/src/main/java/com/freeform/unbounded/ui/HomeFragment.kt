@@ -48,13 +48,10 @@ import com.freeform.unbounded.ui.theme.HyperRed
 import com.freeform.unbounded.ui.theme.HyperRedContainerDark
 import com.freeform.unbounded.ui.theme.HyperRedContainerLight
 import com.freeform.unbounded.ui.theme.isInDarkTheme
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -78,6 +75,7 @@ internal fun HomeScreen(
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
     val barColor = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
 
+    Os4Surface(blurBackdrop) {
     Scaffold(
         topBar = {
             BlurredBar(blurBackdrop) {
@@ -87,9 +85,8 @@ internal fun HomeScreen(
                     largeTitle = "Freeform Unbounded",
                     scrollBehavior = scrollBehavior,
                     actions = {
-                        IconButton(
+                        Os4IconButton(
                             onClick = { showRestartMenu = true },
-                            holdDownState = showRestartMenu,
                         ) {
                             Icon(
                                 painterResource(R.drawable.ic_restart),
@@ -133,6 +130,7 @@ internal fun HomeScreen(
                 SystemUiRestarter.restartSelected(context, selected)
             },
         )
+    }
     }
 }
 

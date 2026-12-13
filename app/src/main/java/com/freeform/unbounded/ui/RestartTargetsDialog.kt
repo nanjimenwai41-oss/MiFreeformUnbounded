@@ -36,11 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.state.ToggleableState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.freeform.unbounded.RestartScope
 import com.freeform.unbounded.RestartScopes
@@ -72,7 +70,7 @@ internal fun RestartTargetsDialog(
     var hidingNavigation by remember { mutableStateOf(show) }
     LaunchedEffect(show) { if (show) hidingNavigation = true }
     HideMainNavigation(show || hidingNavigation)
-    OverlayDialog(
+    Os4Dialog(
         show = show,
         title = "选择重启目标",
         summary = currentWallpaper?.let { "当前使用：${it.label}，已置顶。" }

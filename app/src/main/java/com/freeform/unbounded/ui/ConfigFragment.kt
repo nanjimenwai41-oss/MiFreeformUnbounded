@@ -1,13 +1,6 @@
 package com.freeform.unbounded.ui
 
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,11 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -33,10 +23,6 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,7 +39,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
@@ -64,25 +49,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.freeform.unbounded.AppSettingsRepository
 import com.freeform.unbounded.ConfigRepository
 import com.freeform.unbounded.ModuleConfigKeys
 import com.freeform.unbounded.ui.theme.isInDarkTheme
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -105,6 +85,7 @@ internal fun ConfigScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
     val barColor = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
+    Os4Surface(blurBackdrop) {
     Scaffold(
         topBar = {
             BlurredBar(blurBackdrop) {
@@ -215,6 +196,7 @@ internal fun ConfigScreen(
             },
         )
     }
+    }
 }
 
 @Composable
@@ -246,6 +228,7 @@ internal fun FreeformBoundaryScreen(
             Toast.LENGTH_SHORT,
         ).show()
     }
+    Os4Surface(blurBackdrop) {
     Scaffold(
         topBar = {
             BlurredBar(blurBackdrop) {
@@ -255,7 +238,7 @@ internal fun FreeformBoundaryScreen(
                     largeTitle = "自由窗口边界保护",
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        Os4IconButton(onClick = onBack) {
                             Icon(
                                 Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = "返回",
@@ -445,6 +428,7 @@ internal fun FreeformBoundaryScreen(
             },
         )
     }
+    }
 }
 
 @Composable
@@ -454,8 +438,6 @@ private fun SecurityMarginDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (Int) -> Unit,
 ) {
-    if (!show) return
-
     val initialText = currentValue.toString()
     var text by remember(currentValue) {
         mutableStateOf(
@@ -468,59 +450,24 @@ private fun SecurityMarginDialog(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    Dialog(
+    Os4Dialog(
+        show = show,
+        title = "最小可见距离",
+        summary = "当前：${currentValue}px · 默认：${ModuleConfigKeys.DEFAULT_MARGIN}px · 范围：${ModuleConfigKeys.MIN_MARGIN}-${ModuleConfigKeys.MAX_MARGIN}px",
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+        maxWidth = 640.dp,
     ) {
-        LaunchedEffect(Unit) {
-            focusRequester.requestFocus()
-            withFrameNanos { }
-            keyboardController?.show()
+        LaunchedEffect(show) {
+            if (show) {
+                focusRequester.requestFocus()
+                withFrameNanos { }
+                keyboardController?.show()
+            }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .imePadding()
-                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 640.dp),
-                cornerRadius = 36.dp,
-                insideMargin = PaddingValues(24.dp),
-            ) {
                 Text(
-                    text = "最小可见距离",
-                    style = MiuixTheme.textStyles.title3,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = "当前：${currentValue}px",
+                    text = "请输入新的边缘安全距离",
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                )
-                Text(
-                    text = "默认：${ModuleConfigKeys.DEFAULT_MARGIN}px · 范围：${ModuleConfigKeys.MIN_MARGIN}-${ModuleConfigKeys.MAX_MARGIN}px",
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 16.dp),
+                    modifier = Modifier.padding(bottom = 12.dp),
                 )
                 TextField(
                     value = text,
@@ -570,8 +517,6 @@ private fun SecurityMarginDialog(
                         colors = ButtonDefaults.textButtonColorsPrimary(),
                     )
                 }
-            }
-        }
     }
 }
 
@@ -581,90 +526,27 @@ private fun GlassClockWarningDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val dialogState = remember { MutableTransitionState(false) }
-    LaunchedEffect(show) {
-        dialogState.targetState = show
-    }
-    if (!dialogState.currentState && !dialogState.targetState) return
-
-    Dialog(
+    Os4Dialog(
+        show = show,
+        title = "强制使用玻璃时钟",
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+        maxWidth = 640.dp,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .imePadding()
-                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            AnimatedVisibility(
-                visibleState = dialogState,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ) + scaleIn(
-                    initialScale = 0.96f,
-                    transformOrigin = TransformOrigin(0.5f, 1f),
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ) + fadeIn(animationSpec = tween(100)),
-                exit = slideOutVertically(
-                    targetOffsetY = { it / 2 },
-                    animationSpec = tween(180),
-                ) + scaleOut(
-                    targetScale = 0.98f,
-                    transformOrigin = TransformOrigin(0.5f, 1f),
-                    animationSpec = tween(180),
-                ) + fadeOut(animationSpec = tween(120)),
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 640.dp),
-                    cornerRadius = 36.dp,
-                    insideMargin = PaddingValues(24.dp),
-                ) {
-                    Text(
-                        text = "强制使用玻璃时钟",
-                        style = MiuixTheme.textStyles.title3,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = "开启该功能之后功耗将升高，请考虑是否开启。由于技术限制，目前会使得在息屏与锁屏编辑当中的数字材质强制为玻璃，其他选项无效，若需重新启用其他选项需要关闭模块开关，是否确认？",
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp, bottom = 20.dp),
-                    )
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        TextButton(
-                            text = "取消",
-                            onClick = onDismissRequest,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(20.dp))
-                        TextButton(
-                            text = "确认开启",
-                            onClick = onConfirm,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                        )
-                    }
-                }
-            }
+        Text(
+            text = "开启该功能之后功耗将升高，请考虑是否开启。由于技术限制，目前会使得在息屏与锁屏编辑当中的数字材质强制为玻璃，其他选项无效，若需重新启用其他选项需要关闭模块开关，是否确认？",
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(bottom = 20.dp),
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            TextButton(text = "取消", onClick = onDismissRequest, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(20.dp))
+            TextButton(
+                text = "确认开启",
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+            )
         }
     }
 }
@@ -675,90 +557,27 @@ private fun ResetConfigWarningDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val dialogState = remember { MutableTransitionState(false) }
-    LaunchedEffect(show) {
-        dialogState.targetState = show
-    }
-    if (!dialogState.currentState && !dialogState.targetState) return
-
-    Dialog(
+    Os4Dialog(
+        show = show,
+        title = "恢复默认配置",
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+        maxWidth = 640.dp,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .imePadding()
-                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            AnimatedVisibility(
-                visibleState = dialogState,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ) + scaleIn(
-                    initialScale = 0.96f,
-                    transformOrigin = TransformOrigin(0.5f, 1f),
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ) + fadeIn(animationSpec = tween(100)),
-                exit = slideOutVertically(
-                    targetOffsetY = { it / 2 },
-                    animationSpec = tween(180),
-                ) + scaleOut(
-                    targetScale = 0.98f,
-                    transformOrigin = TransformOrigin(0.5f, 1f),
-                    animationSpec = tween(180),
-                ) + fadeOut(animationSpec = tween(120)),
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 640.dp),
-                    cornerRadius = 36.dp,
-                    insideMargin = PaddingValues(24.dp),
-                ) {
-                    Text(
-                        text = "恢复默认配置",
-                        style = MiuixTheme.textStyles.title3,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = "将边缘距离恢复为 196px，并关闭自由窗口边界保护、强制玻璃时钟和超级壁纸景深。此操作会同步写入模块配置，是否继续？",
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp, bottom = 20.dp),
-                    )
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        TextButton(
-                            text = "取消",
-                            onClick = onDismissRequest,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(20.dp))
-                        TextButton(
-                            text = "恢复默认",
-                            onClick = onConfirm,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                        )
-                    }
-                }
-            }
+        Text(
+            text = "将边缘距离恢复为 196px，并关闭自由窗口边界保护、强制玻璃时钟和超级壁纸景深。此操作会同步写入模块配置，是否继续？",
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(bottom = 20.dp),
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            TextButton(text = "取消", onClick = onDismissRequest, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(20.dp))
+            TextButton(
+                text = "恢复默认",
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+            )
         }
     }
 }

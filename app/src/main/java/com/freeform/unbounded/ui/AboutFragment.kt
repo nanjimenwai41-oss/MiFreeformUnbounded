@@ -41,11 +41,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
 import com.freeform.unbounded.BuildConfig
 import com.freeform.unbounded.R
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
@@ -68,6 +66,7 @@ internal fun AboutModuleInfo(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
+    Os4Surface(blurBackdrop) {
     Scaffold(topBar = {
         BlurredBar(blurBackdrop) {
             TopAppBar(
@@ -76,7 +75,7 @@ internal fun AboutModuleInfo(
                 largeTitle = "模块说明",
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    top.yukonga.miuix.kmp.basic.IconButton(onClick = onBack) {
+                    Os4IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = MiuixTheme.colorScheme.primary)
                     }
                 },
@@ -123,6 +122,7 @@ internal fun AboutModuleInfo(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -144,16 +144,20 @@ internal fun AboutScreen(
     val barBackdrop = rememberBlurBackdrop(enableBlur)
     val flowBackdrop = top.yukonga.miuix.kmp.blur.rememberLayerBackdrop()
     val flowEnabled = top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
+    Os4Surface(barBackdrop) {
     Scaffold(
         topBar = {
             BlurredBar(barBackdrop, blurActive = progress >= 1f) {
-                top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                Os4TopAppBar(
                     title = "关于",
-                    titleColor = colors.onSurface.copy(alpha = ((progress - 0.35f) / 0.65f).coerceIn(0f, 1f)),
                     color = if (progress < 1f || barBackdrop != null) Color.Transparent else colors.surface,
                     scrollBehavior = scrollBehavior,
+                    expandable = false,
+                    backdrop = barBackdrop,
+                    titleAlpha = { ((progress - 0.35f) / 0.65f).coerceIn(0f, 1f) },
+                    backgroundAlpha = { progress },
                     navigationIcon = {
-                        top.yukonga.miuix.kmp.basic.IconButton(onClick = onBack) {
+                        Os4IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = colors.primary)
                         }
                     },
@@ -202,6 +206,7 @@ internal fun AboutScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -216,7 +221,7 @@ private fun AboutLinks() {
         )
         ArrowPreference(
             title = "此应用基于 MIUIX",
-            summary = "MIUIX 0.9.4 · Compose 组件与主题系统",
+            summary = "MIUIX 0.9.5-rc06 · Compose 组件与主题系统",
             startAction = { Icon(Icons.Rounded.DesignServices, null, Modifier.padding(end = 14.dp), tint = MiuixTheme.colorScheme.primary) },
             onClick = { uri.openUri(MIUIX_URL) },
         )

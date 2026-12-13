@@ -62,16 +62,12 @@ import com.freeform.unbounded.ui.theme.effectiveFor
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -95,6 +91,7 @@ internal fun ThemeScreen(
     val darkIndex = DarkMode.entries.indexOf(settings.darkMode).coerceAtLeast(0)
     val blurBackdrop = rememberBlurBackdrop(settings.enableBlur)
     val barColor = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
+    Os4Surface(blurBackdrop) {
     Scaffold(
         topBar = {
             BlurredBar(blurBackdrop) {
@@ -104,7 +101,7 @@ internal fun ThemeScreen(
                     largeTitle = "外观",
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        Os4IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = MiuixTheme.colorScheme.primary)
                         }
                     },
@@ -132,10 +129,10 @@ internal fun ThemeScreen(
         ) {
             item { ThemePreviewCard(settings) }
             item {
-                TabRow(
+                Os4SegmentedTabs(
                     tabs = listOf("跟随系统", "浅色", "深色", "纯黑"),
-                    selectedTabIndex = darkIndex,
-                    onTabSelected = { index ->
+                    selectedIndex = darkIndex,
+                    onSelect = { index ->
                         AppSettingsRepository.setDarkMode(DarkMode.entries[index.coerceIn(0, DarkMode.entries.lastIndex)])
                     },
                 )
@@ -343,6 +340,7 @@ internal fun ThemeScreen(
             }
             }
         }
+    }
     }
 }
 
