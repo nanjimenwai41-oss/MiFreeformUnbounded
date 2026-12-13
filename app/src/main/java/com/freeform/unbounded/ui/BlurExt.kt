@@ -18,7 +18,7 @@ import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 按设置及平台能力创建背景采样层。 */
@@ -28,7 +28,6 @@ internal fun rememberBlurBackdrop(enableBlur: Boolean): LayerBackdrop? {
     val surfaceColor = MiuixTheme.colorScheme.surface
     return rememberLayerBackdrop {
         drawRect(surfaceColor)
-        drawContent()
     }
 }
 
@@ -77,7 +76,7 @@ internal fun BlurredBar(
                             effects = {
                                 val radius = BlurDefaults.BlurRadius * radiusFraction * density
                                 padding = maxOf(padding, radius * 3f)
-                                downscaleFactor = 1
+                                downscaleFactor = 1f
                                 renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
                             },
                         ),

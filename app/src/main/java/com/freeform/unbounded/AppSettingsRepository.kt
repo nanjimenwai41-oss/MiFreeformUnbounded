@@ -19,7 +19,7 @@ internal data class AppSettings(
     val darkMode: DarkMode = DarkMode.SYSTEM,
     val monetEnabled: Boolean = true,
     val seedColor: Int = DEFAULT_SEED_COLOR,
-    val paletteStyle: ThemePaletteStyle = ThemePaletteStyle.TonalSpot,
+    val paletteStyle: ThemePaletteStyle = ThemePaletteStyle.Cmf,
     val colorSpec: ThemeColorSpec = ThemeColorSpec.Spec2025,
     val enableBlur: Boolean = true,
     val floatingBottomBar: Boolean = true,
@@ -29,7 +29,7 @@ internal data class AppSettings(
     val maxPredictiveBackProgress: Float = DEFAULT_MAX_PREDICTIVE_BACK_PROGRESS,
     val fineAdjustmentEnabled: Boolean = true,
     val swipeDismiss: Boolean = true,
-    val pagerGestureMode: PagerInterceptionMode = PagerInterceptionMode.CrossAxisInterceptor,
+    val pagerGestureMode: PagerInterceptionMode = PagerInterceptionMode.CrossAxis,
     val pageScale: Float = 1f,
 ) {
     companion object {
@@ -108,7 +108,7 @@ internal object AppSettingsRepository {
             seedColor = readSeedColor(prefs),
             paletteStyle = enumValue(
                 prefs.getString("palette_style", null),
-                ThemePaletteStyle.TonalSpot,
+                ThemePaletteStyle.Cmf,
             ),
             colorSpec = readColorSpec(prefs.getString("color_spec", null)),
             enableBlur = prefs.getBoolean("enable_blur", legacyBlur),
@@ -125,10 +125,7 @@ internal object AppSettingsRepository {
             ).coerceIn(MIN_MAX_PREDICTIVE_BACK_PROGRESS, MAX_MAX_PREDICTIVE_BACK_PROGRESS),
             fineAdjustmentEnabled = prefs.getBoolean("fine_adjustment_enabled", true),
             swipeDismiss = prefs.getBoolean("swipe_dismiss", true),
-            pagerGestureMode = enumValue(
-                prefs.getString("pager_gesture_mode", null),
-                PagerInterceptionMode.CrossAxisInterceptor,
-            ),
+            pagerGestureMode = readPagerGestureMode(prefs.getString("pager_gesture_mode", null)),
             pageScale = normalizePageScale(prefs.getFloat("page_scale", 1f)),
         )
     }
@@ -141,6 +138,12 @@ internal object AppSettingsRepository {
     private fun readSeedColor(prefs: android.content.SharedPreferences): Int {
         val saved = prefs.getInt("seed_color", AppSettings.DEFAULT_SEED_COLOR)
         return if (saved == LEGACY_DEFAULT_SEED_COLOR) AppSettings.DEFAULT_SEED_COLOR else saved
+    }
+
+    private fun readPagerGestureMode(value: String?): PagerInterceptionMode = when (value) {
+        "CrossAxisInterceptor" -> PagerInterceptionMode.CrossAxis
+        "TapToHalt" -> PagerInterceptionMode.Native
+        else -> enumValue(value, PagerInterceptionMode.CrossAxis)
     }
 
     private inline fun <reified T : Enum<T>> enumValue(value: String?, fallback: T): T =

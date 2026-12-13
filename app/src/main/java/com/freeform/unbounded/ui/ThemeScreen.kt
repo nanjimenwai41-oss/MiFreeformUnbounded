@@ -172,8 +172,11 @@ internal fun ThemeScreen(
                             val specs = ThemeColorSpec.entries
                             OverlayDropdownPreference(
                                 title = "色彩规范",
-                                enabled = settings.seedColor != AppSettings.DEFAULT_SEED_COLOR,
-                                summary = if (settings.seedColor == AppSettings.DEFAULT_SEED_COLOR) {
+                                enabled = settings.seedColor != AppSettings.DEFAULT_SEED_COLOR &&
+                                    settings.paletteStyle != ThemePaletteStyle.Cmf,
+                                summary = if (settings.paletteStyle == ThemePaletteStyle.Cmf) {
+                                    "CMF 使用 OS4 Material 2026 色彩规范"
+                                } else if (settings.seedColor == AppSettings.DEFAULT_SEED_COLOR) {
                                     "由系统动态颜色提供"
                                 } else if (settings.colorSpec == settings.colorSpec.effectiveFor(settings.paletteStyle)) {
                                     settings.colorSpec.displayName()
@@ -240,11 +243,10 @@ internal fun ThemeScreen(
                         title = "翻页手势",
                         summary = when (settings.pagerGestureMode) {
                             PagerInterceptionMode.Native -> "使用 Compose 标准手势"
-                            PagerInterceptionMode.CrossAxisInterceptor -> "横向滑动可接管列表惯性滚动"
-                            PagerInterceptionMode.TapToHalt -> "列表滚动时，第一次滑动仅停止滚动"
+                            PagerInterceptionMode.CrossAxis -> "横向滑动可接管列表惯性滚动"
                         },
                         startAction = { Icon(Icons.Rounded.ViewCarousel, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
-                        items = listOf("原生", "跨轴接管", "iOS 风格"),
+                        items = listOf("原生", "跨轴接管"),
                         selectedIndex = settings.pagerGestureMode.ordinal,
                         onSelectedIndexChange = { AppSettingsRepository.setPagerGestureMode(PagerInterceptionMode.entries[it]) },
                     )
@@ -355,6 +357,7 @@ private fun ThemePaletteStyle.displayName(): String = when (this) {
     ThemePaletteStyle.Monochrome -> "Monochrome"
     ThemePaletteStyle.Rainbow -> "Rainbow"
     ThemePaletteStyle.FruitSalad -> "Fruit Salad"
+    ThemePaletteStyle.Cmf -> "CMF（OS4）"
 }
 
 private fun ThemeColorSpec.displayName(): String = when (this) {

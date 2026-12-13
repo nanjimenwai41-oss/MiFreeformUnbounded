@@ -43,7 +43,7 @@ android {
     ndkVersion = "27.1.12297006"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 2
         }
     }
 
@@ -152,7 +152,7 @@ androidComponents {
 dependencies {
     compileOnly(libs.xposed.api)
     implementation(libs.xposed.service)
-    implementation("com.bytedance:bytehook:1.1.1")
+    implementation("com.bytedance:bytehook:1.1.2")
     implementation("com.bytedance.android:shadowhook:2.0.1")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -167,9 +167,9 @@ dependencies {
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.nav)
     implementation(libs.hidden.api.bypass)
     testImplementation(libs.junit)

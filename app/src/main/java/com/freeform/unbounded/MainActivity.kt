@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -22,7 +23,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -47,11 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.freeform.unbounded.ui.AboutScreen
 import com.freeform.unbounded.ui.AboutModuleInfo
 import com.freeform.unbounded.ui.SettingsScreen
@@ -63,8 +61,6 @@ import com.freeform.unbounded.ui.LocalMainNavigationVisibility
 import com.freeform.unbounded.ui.MainNavigationVisibility
 import androidx.compose.material.icons.rounded.Tune
 import com.freeform.unbounded.ui.ThemeScreen
-import com.freeform.unbounded.ui.component.FloatingBottomBar
-import com.freeform.unbounded.ui.component.FloatingBottomBarItem
 import com.freeform.unbounded.ui.component.MainPagerState
 import com.freeform.unbounded.ui.component.rememberMainPagerState
 import com.freeform.unbounded.ui.theme.FreeformUnboundedTheme
@@ -77,19 +73,18 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.basic.Badge
-import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PagerFlingTrackerConnection
 import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -226,7 +221,6 @@ private fun FreeformApp(
     val swipeDismiss = if (settings.swipeDismiss) NavSwipeDirection.LeftToRight else NavSwipeDirection.None
     val backdrop = rememberLayerBackdrop {
         drawRect(background)
-        drawContent()
     }
     val floating = settings.floatingBottomBar
     Box(Modifier.fillMaxSize()) {
@@ -332,8 +326,11 @@ private fun MainRoot(
     val selectedPage = mainPagerState.selectedPage.coerceIn(0, tabs.lastIndex)
     val blurBackdrop = rememberBlurBackdrop(settings.enableBlur)
     val pagerMode = settings.pagerGestureMode
-    val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
-    val flingTracker = remember { PagerFlingTrackerConnection() }
+    val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxis
+    val pagerFlingBehavior = PagerDefaults.flingBehavior(
+        state = mainPagerState.pagerState,
+        snapAnimationSpec = PagerNavigationSpringSpec,
+    )
     MainScreenBackHandler(
         isBackEnabled = enableMainBack && selectedPage != 0,
         mainPagerState = mainPagerState,
@@ -382,20 +379,16 @@ private fun MainRoot(
                 } else {
                     PagerDefaults.pageNestedScrollConnection(mainPagerState.pagerState, Orientation.Horizontal)
                 },
-                flingBehavior = PagerDefaults.flingBehavior(
-                    state = mainPagerState.pagerState,
-                    snapAnimationSpec = PagerNavigationSpringSpec,
-                ),
+                flingBehavior = pagerFlingBehavior,
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(flingTracker)
                     .pagerGestureOverride(
                         pagerState = mainPagerState.pagerState,
+                        flingBehavior = pagerFlingBehavior,
                         mode = pagerMode,
-                        flingTracker = flingTracker,
                     )
                     .then(
-                        if (!useRail && floating && glassSupported) {
+                        if (!useRail && floating && settings.enableBlur && settings.floatingBottomBarBlur && glassSupported) {
                             Modifier.layerBackdrop(backdrop)
                         } else {
                             Modifier
@@ -432,7 +425,7 @@ private fun MainRoot(
                 label = "bottom-bar-tabs",
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) { targetTabs ->
-                KernelStyleFloatingBar(
+                GlassStyleFloatingBar(
                     settings = settings,
                     tabs = targetTabs,
                     selectedIndex = selectedPage,
@@ -469,7 +462,7 @@ private fun MainRoot(
 }
 
 @Composable
-private fun KernelStyleFloatingBar(
+private fun GlassStyleFloatingBar(
     settings: AppSettings,
     tabs: List<MainTab>,
     selectedIndex: Int,
@@ -478,28 +471,28 @@ private fun KernelStyleFloatingBar(
     backdrop: Backdrop,
     glassSupported: Boolean,
 ) {
-    FloatingBottomBar(
-        modifier = Modifier.padding(bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-        selectedIndex = { selectedIndex },
-        onSelected = onSelected,
-        backdrop = backdrop,
-        tabsCount = tabs.size,
-        isBlurEnabled = glassSupported,
-    ) {
-        tabs.forEachIndexed { index, tab ->
-            FloatingBottomBarItem(
-                onClick = { onSelected(index) },
-                modifier = Modifier.size(width = 82.dp, height = 56.dp),
-            ) {
-                if (settings.navigationBadge && showStatusBadge && index == 0) {
-                    BadgedBox(badge = { Badge() }) { Icon(tab.icon, contentDescription = tab.label) }
-                } else {
-                    Icon(tab.icon, contentDescription = tab.label)
-                }
-                Text(tab.label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
-            }
+    val items = remember(tabs, settings.navigationBadge, showStatusBadge) {
+        tabs.mapIndexed { index, tab ->
+            GlassNavigationItem(
+                icon = tab.icon,
+                label = tab.label,
+                contentDescription = tab.label,
+                badge = if (settings.navigationBadge && showStatusBadge && index == 0) {{ Badge() }} else null,
+            )
         }
     }
+    val glassBackdrop = if (glassSupported && settings.enableBlur && settings.floatingBottomBarBlur) backdrop else null
+    GlassNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelected,
+        backdrop = glassBackdrop,
+        defaultWindowInsetsPadding = false,
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .widthIn(max = 76.dp * tabs.size + GlassNavigationBarDefaults.ContentPaddingHorizontal * 2)
+            .padding(bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+    )
 }
 
 private enum class MainTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {

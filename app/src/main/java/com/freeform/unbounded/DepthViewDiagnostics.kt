@@ -2,8 +2,10 @@ package com.freeform.unbounded
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.annotation.SuppressLint
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.WorkerThread
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
@@ -12,9 +14,13 @@ import java.lang.reflect.Modifier
 import java.util.IdentityHashMap
 import java.util.Collections
 import java.util.WeakHashMap
+import java.util.concurrent.Executors
 
 /** One capture per real foreground TextureView; never records notification text. */
 internal object DepthViewDiagnostics {
+    private val writer = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "FreeformDepthDiagnostics").apply { isDaemon = true }
+    }
     private val captured = Collections.newSetFromMap(WeakHashMap<TextureView, Boolean>())
     private val loggedAt = mutableMapOf<String, Long>()
 
@@ -29,9 +35,9 @@ internal object DepthViewDiagnostics {
 
     fun capture(view: TextureView, submitted: Bitmap, holderState: String) {
         if (!captured.add(view)) return
+        val submittedSnapshot = runCatching { submitted.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() ?: return
         view.postDelayed({
             runCatching {
-                val out = File(view.context.cacheDir, "freeform-depth-view").apply { mkdirs() }
                 val tree = StringBuilder("holder $holderState\n")
                 var count = 0
                 fun walk(node: View, depth: Int) {
@@ -52,15 +58,50 @@ internal object DepthViewDiagnostics {
                     if (node is ViewGroup) for (i in 0 until node.childCount) walk(node.getChildAt(i), depth + 1)
                 }
                 walk(view.rootView, 0)
-                File(out, "tree.txt").writeText(tree.toString())
-                File(out, "submitted.png").outputStream().use { submitted.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                view.getBitmap(236, 512)?.let { bitmap ->
-                    File(out, "texture.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    bitmap.recycle()
+                val textureSnapshot = view.getBitmap(236, 512)
+                writer.execute {
+                    writeEvidence(
+                        cacheDirectory = view.context.cacheDir,
+                        tree = tree.toString(),
+                        submitted = submittedSnapshot,
+                        texture = textureSnapshot,
+                        nodeCount = count,
+                    )
                 }
-                Log.i("FreeformUnbounded", "CI65 one-time foreground view evidence saved=$out nodes=$count")
-            }.onFailure { Log.w("FreeformUnbounded", "Foreground view evidence failed", it) }
+            }.onFailure {
+                submittedSnapshot.recycle()
+                Log.w("FreeformUnbounded", "Foreground view evidence failed", it)
+            }
         }, 1_500)
+    }
+
+    @WorkerThread
+    @SuppressLint("ThreadConstraint")
+    private fun writeEvidence(
+        cacheDirectory: File,
+        tree: String,
+        submitted: Bitmap,
+        texture: Bitmap?,
+        nodeCount: Int,
+    ) {
+        try {
+            runCatching {
+                val out = File(cacheDirectory, "freeform-depth-view").apply { mkdirs() }
+                File(out, "tree.txt").writeText(tree)
+                File(out, "submitted.png").outputStream().use {
+                    submitted.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                texture?.let { bitmap ->
+                    File(out, "texture.png").outputStream().use {
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                }
+                Log.i("FreeformUnbounded", "CI65 one-time foreground view evidence saved=$out nodes=$nodeCount")
+            }.onFailure { Log.w("FreeformUnbounded", "Foreground view evidence failed", it) }
+        } finally {
+            submitted.recycle()
+            texture?.recycle()
+        }
     }
     /**
      * Dumps only names and shallow runtime types when a private MIUI holder

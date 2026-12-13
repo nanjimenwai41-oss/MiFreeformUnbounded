@@ -17,7 +17,7 @@ import kotlinx.coroutines.isActive
 import com.freeform.unbounded.ui.theme.isInDarkTheme
 import androidx.compose.ui.platform.LocalConfiguration
 import android.annotation.SuppressLint
-import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.floor
 import kotlin.time.Duration.Companion.milliseconds

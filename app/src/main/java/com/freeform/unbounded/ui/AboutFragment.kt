@@ -143,7 +143,7 @@ internal fun AboutScreen(
     }
     val barBackdrop = rememberBlurBackdrop(enableBlur)
     val flowBackdrop = top.yukonga.miuix.kmp.blur.rememberLayerBackdrop()
-    val flowEnabled = top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported()
+    val flowEnabled = top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
     Scaffold(
         topBar = {
             BlurredBar(barBackdrop, blurActive = progress >= 1f) {
