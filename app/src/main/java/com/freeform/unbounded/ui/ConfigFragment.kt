@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -68,8 +69,6 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -102,21 +101,21 @@ internal fun ConfigScreen(
             modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier,
         ) {
             LazyColumn(
-            modifier = Modifier.fillMaxSize().scrollEndHaptic().overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            overscrollEffect = null,
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                end = 12.dp,
-                bottom = contentBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { SectionLabel("模块功能") }
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    ArrowPreference(
+                modifier = Modifier.fillMaxSize().scrollEndHaptic().overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                overscrollEffect = null,
+                contentPadding = PaddingValues(
+                    start = 26.dp,
+                    top = padding.calculateTopPadding() + 8.dp,
+                    end = 26.dp,
+                    bottom = contentBottomPadding,
+                ),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                item { SectionLabel("模块功能") }
+                item { Spacer(Modifier.height(22.dp)) }
+                item {
+                    Os4ArrowPreference(
                         title = "自由窗口边界保护",
                         summary = "总开关、最小可见距离和精细调节",
                         startAction = {
@@ -129,7 +128,9 @@ internal fun ConfigScreen(
                         },
                         onClick = onOpenFreeformBoundary,
                     )
-                    SwitchPreference(
+                }
+                item {
+                    Os4SwitchPreference(
                         title = "强制使用玻璃时钟",
                         summary = "用于动态壁纸等不支持玻璃时钟的场景；修改后重启系统界面与息屏编辑",
                         startAction = {
@@ -149,7 +150,9 @@ internal fun ConfigScreen(
                             }
                         },
                     )
-                    SwitchPreference(
+                }
+                item {
+                    Os4SwitchPreference(
                         title = "超级壁纸景深",
                         summary = "将动态壁纸景深用于超级壁纸；修改后重启系统界面",
                         startAction = {
@@ -164,10 +167,9 @@ internal fun ConfigScreen(
                         onCheckedChange = ConfigRepository::setSuperWallpaperDepthEnabled,
                     )
                 }
-            }
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    ArrowPreference(
+                item { Spacer(Modifier.height(40.dp)) }
+                item {
+                    Os4ArrowPreference(
                         title = "恢复默认配置",
                         summary = "边缘距离 196px · 模块功能均关闭",
                         onClick = {
@@ -176,7 +178,6 @@ internal fun ConfigScreen(
                     )
                 }
             }
-        }
         }
         GlassClockWarningDialog(
             show = showGlassWarning,
@@ -267,14 +268,14 @@ internal fun FreeformBoundaryScreen(
             ) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        SwitchPreference(
+                        Os4SwitchPreference(
                             title = "自由窗口边界保护",
                             summary = "总开关；关闭后下方的边缘距离和精细调节不可用",
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Tune,
                                     contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp),
+                                    modifier = Modifier.padding(end = 16.dp),
                                     tint = MiuixTheme.colorScheme.primary,
                                 )
                             },
@@ -388,7 +389,7 @@ internal fun FreeformBoundaryScreen(
                                 )
                             },
                         )
-                        OverlayDropdownPreference(
+                        Os4DropdownPreference(
                             title = "有效步进调节",
                             summary = if (settings.fineAdjustmentEnabled) {
                                 "滑动步幅缩小至 1/4，便于精确微调"
@@ -399,7 +400,7 @@ internal fun FreeformBoundaryScreen(
                                 Icon(
                                     Icons.Rounded.Tune,
                                     contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp),
+                                    modifier = Modifier.padding(end = 16.dp),
                                     tint = MiuixTheme.colorScheme.primary,
                                 )
                             },

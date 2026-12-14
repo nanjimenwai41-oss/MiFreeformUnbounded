@@ -47,7 +47,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -107,15 +106,15 @@ internal fun AboutModuleInfo(
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         top.yukonga.miuix.kmp.basic.BasicComponent(title = "自由窗口边界保护", summary = "保持窗口最小可见距离，精细调节拖动边界",
-                            startAction = { Icon(Icons.Rounded.AspectRatio, null, Modifier.padding(end = 12.dp), tint = MiuixTheme.colorScheme.primary) })
+                            startAction = { Icon(Icons.Rounded.AspectRatio, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) })
                         top.yukonga.miuix.kmp.basic.BasicComponent(title = "玻璃时钟与超级壁纸景深", summary = "修改配置后，在首页选择对应作用域并重启",
-                            startAction = { Icon(Icons.Rounded.Layers, null, Modifier.padding(end = 12.dp), tint = MiuixTheme.colorScheme.primary) })
+                            startAction = { Icon(Icons.Rounded.Layers, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) })
                     }
                 }
                 item {
                     Card(Modifier.fillMaxWidth()) {
-                        ArrowPreference(title = "关于与鸣谢", summary = "版本信息、开源协议和项目链接",
-                            startAction = { Icon(Icons.Rounded.Info, null, Modifier.padding(end = 12.dp), tint = MiuixTheme.colorScheme.primary) },
+                        Os4ArrowPreference(title = "关于与鸣谢", summary = "版本信息、开源协议和项目链接",
+                            startAction = { Icon(Icons.Rounded.Info, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                             onClick = onOpenAbout)
                     }
                 }
@@ -213,25 +212,25 @@ internal fun AboutScreen(
 private fun AboutLinks() {
     val uri = LocalUriHandler.current
     Card(Modifier.fillMaxWidth()) {
-        ArrowPreference(
+        Os4ArrowPreference(
             title = "GitHub 仓库",
             summary = "源码、版本与问题反馈",
             startAction = { Icon(Icons.AutoMirrored.Rounded.Launch, null, Modifier.padding(end = 14.dp), tint = MiuixTheme.colorScheme.primary) },
             onClick = { uri.openUri(REPOSITORY_URL) },
         )
-        ArrowPreference(
+        Os4ArrowPreference(
             title = "此应用基于 MIUIX",
             summary = "MIUIX 0.9.5-rc06 · Compose 组件与主题系统",
             startAction = { Icon(Icons.Rounded.DesignServices, null, Modifier.padding(end = 14.dp), tint = MiuixTheme.colorScheme.primary) },
             onClick = { uri.openUri(MIUIX_URL) },
         )
-        ArrowPreference(
+        Os4ArrowPreference(
             title = "参考 KernelSU 管理器",
             summary = "界面布局、主题预览、液态底栏与关于页流光效果",
             startAction = { Icon(Icons.Rounded.Layers, null, Modifier.padding(end = 14.dp), tint = MiuixTheme.colorScheme.primary) },
             onClick = { uri.openUri(KERNELSU_URL) },
         )
-        ArrowPreference(
+        Os4ArrowPreference(
             title = "参考 HyperLight",
             summary = "精细拖动交互思路参考 HyperLight；当前项目为独立实现",
             startAction = { Icon(Icons.Rounded.Tune, null, Modifier.padding(end = 14.dp), tint = MiuixTheme.colorScheme.primary) },

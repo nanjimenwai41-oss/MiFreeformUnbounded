@@ -55,7 +55,7 @@ class FineAdjustmentTest {
 
     @Test
     fun liquidGlassRequiresEveryUserToggleAndSupportedPlatform() {
-        assertEquals(true, AppSettings().useLiquidGlass(33))
+        assertEquals(true, AppSettings(floatingBottomBar = true).useLiquidGlass(33))
         assertEquals(false, AppSettings(enableBlur = false).useLiquidGlass(33))
         assertEquals(false, AppSettings(floatingBottomBarBlur = false).useLiquidGlass(33))
         assertEquals(false, AppSettings().useLiquidGlass(32))

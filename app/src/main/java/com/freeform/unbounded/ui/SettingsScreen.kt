@@ -21,7 +21,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -53,20 +52,17 @@ internal fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 overscrollEffect = null,
             ) {
+                item { Os4SectionHeader("模块") }
                 item {
                     Card(Modifier.fillMaxWidth()) {
-                        ArrowPreference(title = "外观", summary = "主题、颜色、模糊、导航与手势",
-                            startAction = { Icon(Icons.Rounded.Palette, null, Modifier.padding(end = 12.dp), tint = colors.primary) },
+                        Os4ArrowPreference(title = "外观", summary = "主题、颜色、模糊、导航与手势",
+                            startAction = { Icon(Icons.Rounded.Palette, null, Modifier.padding(end = 16.dp), tint = colors.primary) },
                             onClick = onOpenAppearance)
-                    }
-                }
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        ArrowPreference(title = "模块说明", summary = "功能介绍与使用说明",
-                            startAction = { Icon(Icons.Rounded.Description, null, Modifier.padding(end = 12.dp), tint = colors.primary) },
+                        Os4ArrowPreference(title = "模块说明", summary = "功能介绍与使用说明",
+                            startAction = { Icon(Icons.Rounded.Description, null, Modifier.padding(end = 16.dp), tint = colors.primary) },
                             onClick = onOpenModuleInfo)
-                        ArrowPreference(title = "关于", summary = "版本信息与开源项目",
-                            startAction = { Icon(Icons.Rounded.Info, null, Modifier.padding(end = 12.dp), tint = colors.primary) },
+                        Os4ArrowPreference(title = "关于", summary = "版本信息与开源项目",
+                            startAction = { Icon(Icons.Rounded.Info, null, Modifier.padding(end = 16.dp), tint = colors.primary) },
                             onClick = onOpenAbout)
                     }
                 }

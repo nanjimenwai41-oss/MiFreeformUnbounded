@@ -17,14 +17,14 @@ internal enum class DarkMode(val label: String) {
 
 internal data class AppSettings(
     val darkMode: DarkMode = DarkMode.SYSTEM,
-    val monetEnabled: Boolean = true,
+    val monetEnabled: Boolean = false,
     val seedColor: Int = DEFAULT_SEED_COLOR,
     val paletteStyle: ThemePaletteStyle = ThemePaletteStyle.Cmf,
     val colorSpec: ThemeColorSpec = ThemeColorSpec.Spec2025,
     val enableBlur: Boolean = true,
-    val floatingBottomBar: Boolean = true,
+    val floatingBottomBar: Boolean = false,
     val floatingBottomBarBlur: Boolean = true,
-    val navigationBadge: Boolean = true,
+    val navigationBadge: Boolean = false,
     val predictiveBack: Boolean = false,
     val maxPredictiveBackProgress: Float = DEFAULT_MAX_PREDICTIVE_BACK_PROGRESS,
     val fineAdjustmentEnabled: Boolean = true,
@@ -104,7 +104,7 @@ internal object AppSettingsRepository {
         val legacyBlur = prefs.getBoolean("bottom_bar_blur", true)
         return AppSettings(
             darkMode = enumValue(prefs.getString("dark_mode", null), DarkMode.SYSTEM),
-            monetEnabled = prefs.getBoolean("monet", true),
+            monetEnabled = prefs.getBoolean("monet", false),
             seedColor = readSeedColor(prefs),
             paletteStyle = enumValue(
                 prefs.getString("palette_style", null),
@@ -112,9 +112,9 @@ internal object AppSettingsRepository {
             ),
             colorSpec = readColorSpec(prefs.getString("color_spec", null)),
             enableBlur = prefs.getBoolean("enable_blur", legacyBlur),
-            floatingBottomBar = prefs.getBoolean("floating_bottom_bar", true),
+            floatingBottomBar = prefs.getBoolean("floating_bottom_bar", false),
             floatingBottomBarBlur = prefs.getBoolean("floating_bottom_bar_blur", legacyBlur),
-            navigationBadge = prefs.getBoolean("navigation_badge", true),
+            navigationBadge = prefs.getBoolean("navigation_badge", false),
             predictiveBack = prefs.getBoolean(
                 "enable_predictive_back",
                 prefs.getBoolean("predictive_back", false),

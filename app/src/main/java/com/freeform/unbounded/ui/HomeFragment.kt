@@ -4,20 +4,21 @@ import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircleOutline
-import androidx.compose.material.icons.rounded.HighlightOff
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.ui.res.painterResource
 import com.freeform.unbounded.R
@@ -40,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.freeform.unbounded.BuildConfig
 import com.freeform.unbounded.ModuleStatus
 import com.freeform.unbounded.ModuleStatusRepository
 import com.freeform.unbounded.SystemUiRestarter
@@ -60,6 +60,7 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 @Composable
 internal fun HomeScreen(
@@ -113,8 +114,9 @@ internal fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    KernelStyleStatusCard(
+                    HomeStatusGrid(
                         status = status,
+                        deviceInfo = deviceInfo,
                         monetEnabled = monetEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                     )
                 }
@@ -135,7 +137,84 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun KernelStyleStatusCard(status: ModuleStatus, monetEnabled: Boolean) {
+private fun HomeStatusGrid(
+    status: ModuleStatus,
+    deviceInfo: HomeDeviceInfo?,
+    monetEnabled: Boolean,
+) {
+    val wallpaperLabel = when {
+        deviceInfo == null -> "正在读取…"
+        deviceInfo.currentWallpaper == null -> "未使用"
+        else -> deviceInfo.currentWallpaper.label.removeSuffix("超级壁纸")
+    }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        if (maxWidth >= 600.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                KernelStyleStatusCard(
+                    status = status,
+                    monetEnabled = monetEnabled,
+                    modifier = Modifier.weight(1f).height(112.dp),
+                )
+                HomeStatCard("Android", deviceInfo?.androidVersion ?: "正在读取…", Modifier.weight(1f).height(112.dp))
+                HomeStatCard("当前壁纸", wallpaperLabel, Modifier.weight(1f).height(112.dp))
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                KernelStyleStatusCard(
+                    status = status,
+                    monetEnabled = monetEnabled,
+                    modifier = Modifier.weight(1f).aspectRatio(1f),
+                )
+                Column(
+                    modifier = Modifier.weight(1f).aspectRatio(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HomeStatCard("Android", deviceInfo?.androidVersion ?: "正在读取…", Modifier.weight(1f))
+                    HomeStatCard("当前壁纸", wallpaperLabel, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeStatCard(title: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(14.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Text(
+                text = value,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun KernelStyleStatusCard(
+    status: ModuleStatus,
+    monetEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val targetFace = when {
         status.checking -> StatusFace.CHECKING
         status.active -> StatusFace.ACTIVE
@@ -187,7 +266,7 @@ private fun KernelStyleStatusCard(status: ModuleStatus, monetEnabled: Boolean) {
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth().height(156.dp).graphicsLayer {
+        modifier = modifier.graphicsLayer {
             rotationY = angle
             cameraDistance = 12f * density
         },
@@ -210,7 +289,6 @@ private fun KernelStyleActiveFace(status: ModuleStatus, accent: Color, content: 
         title = "已激活",
         summary = listOf(status.frameworkName, status.frameworkVersion).filter(String::isNotBlank)
             .joinToString(" ").ifBlank { "LibXposed API 102" },
-        footer = "API 102",
         icon = Icons.Rounded.CheckCircleOutline,
         accent = accent,
         content = content,
@@ -222,7 +300,6 @@ private fun KernelStylePendingFace(accent: Color, content: Color) {
     StatusFaceLayout(
         title = "待重启",
         summary = "模块已安装，请按需重启系统界面或息屏与锁屏编辑",
-        footer = "v${BuildConfig.VERSION_NAME}",
         icon = Icons.Rounded.RemoveCircleOutline,
         accent = accent,
         content = content,
@@ -234,8 +311,7 @@ private fun KernelStyleInactiveFace(status: ModuleStatus, checking: Boolean, acc
     StatusFaceLayout(
         title = if (checking) "检测中" else "未激活",
         summary = if (checking) "正在读取当前目标进程状态" else status.message,
-        footer = "v${BuildConfig.VERSION_NAME}",
-        icon = Icons.Rounded.HighlightOff,
+        icon = Icons.Rounded.CheckCircleOutline,
         accent = accent,
         content = content,
     )
@@ -245,7 +321,6 @@ private fun KernelStyleInactiveFace(status: ModuleStatus, checking: Boolean, acc
 private fun StatusFaceLayout(
     title: String,
     summary: String,
-    footer: String,
     icon: ImageVector,
     accent: Color,
     content: Color,
@@ -258,24 +333,17 @@ private fun StatusFaceLayout(
             Icon(icon, contentDescription = null, modifier = Modifier.size(110.dp).offset(x = 27.dp, y = 31.dp), tint = accent)
         }
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            Text(title, color = content, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = content, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(2.dp))
             Text(
                 summary,
                 color = content,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            footer,
-            modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 12.dp),
-            color = content,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-        )
     }
 }
 

@@ -1,11 +1,10 @@
 package com.freeform.unbounded.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -13,30 +12,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardColors
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
-import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 private val LocalOs4Backdrop = staticCompositionLocalOf<Backdrop?> { null }
+internal val Os4PreferenceItemMargin = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
 
 @Composable
 internal fun Os4Surface(backdrop: Backdrop?, content: @Composable () -> Unit) {
@@ -58,12 +71,16 @@ internal fun Os4Dialog(
     maxWidth: Dp = 520.dp,
     content: @Composable () -> Unit,
 ) {
+    val backdrop = LocalOs4Backdrop.current.takeIf { isRuntimeShaderSupported() }
     GlassDialog(
         show = show,
-        backdrop = LocalOs4Backdrop.current.takeIf { isRuntimeShaderSupported() },
+        backdrop = backdrop,
         renderInRootScaffold = false,
         title = title,
         summary = summary,
+        containerColor = GlassDialogDefaults.containerColor(),
+        material = GlassDialogDefaults.material(),
+        stroke = if (backdrop != null) GlassDialogDefaults.stroke() else null,
         maxWidth = maxWidth,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
@@ -71,19 +88,129 @@ internal fun Os4Dialog(
     )
 }
 
+// Based on 1812z/OppoPods AppearanceComponents.kt, whose component credits HyperIsland (MIT).
 @Composable
 internal fun Os4SegmentedTabs(tabs: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
     val surface = MiuixTheme.colorScheme.surface
-    val backdrop = rememberLayerBackdrop { drawRect(surface) }
+    val backdrop = LocalOs4Backdrop.current?.takeIf { isRuntimeShaderSupported() }
+    val fallbackBackdrop = rememberLayerBackdrop { drawRect(surface) }
+    val track = Modifier.padding(horizontal = 16.dp).glassPanel(
+        backdrop = backdrop,
+        shape = GlassSegmentedTabRowDefaults.shape(),
+        material = os4GlassMaterial(GlassSegmentedTabRowDefaults.material(), 30.dp, 0.95f),
+        stroke = GlassSegmentedTabRowDefaults.stroke().takeIf { backdrop != null },
+        shadow = GlassShadows.Float,
+        shading = false,
+    )
     GlassSegmentedTabRow(
         tabs = tabs,
         selectedIndex = selectedIndex,
         onSelect = onSelect,
-        backdrop = backdrop,
+        backdrop = fallbackBackdrop,
         surfaceAlpha = 0f,
         shadow = null,
-        trackColor = Color.Transparent,
-        modifier = Modifier.padding(horizontal = 16.dp),
+        trackColor = if (backdrop != null) Color.Transparent else GlassSegmentedTabRowDefaults.restingTrackColor(),
+        modifier = track,
+    )
+}
+
+internal fun os4GlassMaterial(base: GlassMaterial, radius: Dp, strength: Float): GlassMaterial = base.copy(
+    blurRadius = radius,
+    first = base.first.copy(color = base.first.color.copy(alpha = base.first.color.alpha * strength)),
+    second = base.second?.let { it.copy(color = it.color.copy(alpha = it.color.alpha * strength)) },
+    third = base.third?.let { it.copy(color = it.color.copy(alpha = it.color.alpha * strength)) },
+)
+
+@Composable
+internal fun Os4SwitchPreference(
+    title: String,
+    summary: String? = null,
+    startAction: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SwitchPreference(
+        title = title,
+        summary = summary,
+        startAction = startAction,
+        insideMargin = Os4PreferenceItemMargin,
+        enabled = enabled,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    )
+}
+
+@Composable
+internal fun Os4DropdownPreference(
+    title: String,
+    items: List<String>,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
+    summary: String? = null,
+    startAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues = Os4PreferenceItemMargin,
+    enabled: Boolean = true,
+) {
+    val backdrop = LocalOs4Backdrop.current?.takeIf { isRuntimeShaderSupported() }
+    GlassDropdownPreference(
+        title = title,
+        summary = summary,
+        items = items,
+        selectedIndex = selectedIndex,
+        backdrop = backdrop,
+        visuals = os4PopupVisuals(backdrop),
+        renderInRootScaffold = false,
+        enabled = enabled,
+        startAction = startAction,
+        insideMargin = insideMargin,
+        onSelectedIndexChange = onSelectedIndexChange,
+    )
+}
+
+// Matches the popup visuals used by 1812z/OppoPods AppearanceComponents.kt.
+@Composable
+private fun os4PopupVisuals(backdrop: Backdrop?) = GlassPopupDefaults.visuals(
+    material = os4GlassMaterial(GlassPopupDefaults.material(), 30.dp, 0.95f),
+    stroke = GlassPopupDefaults.stroke().takeIf { backdrop != null },
+)
+
+@Composable
+internal fun Os4ArrowPreference(
+    title: String,
+    summary: String? = null,
+    enabled: Boolean = true,
+    startAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues = Os4PreferenceItemMargin,
+    onClick: () -> Unit,
+) {
+    val colors = MiuixTheme.colorScheme
+    BasicComponent(
+        title = title,
+        summary = summary,
+        startAction = startAction,
+        endActions = {
+            Os4PreferenceArrowIcon(
+                tint = if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface,
+            )
+        },
+        insideMargin = insideMargin,
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+@Composable
+internal fun Os4PreferenceArrowIcon(tint: Color = LocalContentColor.current) {
+    Icon(
+        painter = rememberSymbolPainter(
+            MiuixIcons.Symbol.Next,
+            weight = SymbolWeights.Light,
+            defaultSize = 16.dp,
+        ),
+        contentDescription = null,
+        modifier = Modifier.size(width = 10.dp, height = 16.dp),
+        tint = tint,
     )
 }
 
@@ -99,6 +226,7 @@ internal fun TopAppBar(
     backgroundAlpha: () -> Float = { 1f },
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    bottomContent: @Composable () -> Unit = {},
 ) {
     Os4TopAppBar(
         color = color,
@@ -111,6 +239,7 @@ internal fun TopAppBar(
         backgroundAlpha = backgroundAlpha,
         navigationIcon = navigationIcon,
         actions = actions,
+        bottomContent = bottomContent,
     )
 }
 
@@ -126,6 +255,7 @@ internal fun Os4TopAppBar(
     backgroundAlpha: () -> Float = { 1f },
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    bottomContent: @Composable () -> Unit = {},
 ) {
     val backdrop = backdrop.takeIf { isRuntimeShaderSupported() }
     val scrolled = remember(scrollBehavior) {
@@ -153,22 +283,37 @@ internal fun Os4TopAppBar(
         scrollBehavior = scrollBehavior,
         navigationIcon = navigationIcon,
         actions = actions,
+        bottomContent = bottomContent,
+    )
+}
+
+@Composable
+internal fun Os4SectionHeader(text: String) {
+    SmallTitle(
+        text = text,
+        modifier = Modifier.padding(top = 4.dp),
+        insideMargin = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
     )
 }
 
 @Composable
 internal fun Card(
     modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.defaultColors(),
+    colors: CardColors = CardDefaults.defaultColors(
+        color = if (MiuixTheme.colorScheme.background.luminance() < 0.5f) {
+            MiuixTheme.colorScheme.surfaceContainerHigh
+        } else {
+            Color.White
+        },
+    ),
     cornerRadius: Dp = CardDefaults.CornerRadius,
-    insideMargin: PaddingValues = PaddingValues(16.dp),
+    insideMargin: PaddingValues = CardDefaults.InsideMargin,
     onClick: (() -> Unit)? = null,
     showIndication: Boolean = false,
     pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val backdrop = LocalOs4Backdrop.current.takeIf { isRuntimeShaderSupported() }
-        ?: return MiuixCard(
+    MiuixCard(
         modifier = modifier,
         colors = colors,
         cornerRadius = cornerRadius,
@@ -178,30 +323,4 @@ internal fun Card(
         pressFeedbackType = pressFeedbackType,
         content = content,
     )
-
-    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    val shape = remember(cornerRadius) { GlassShape(cornerRadius) }
-    val defaultColor = CardDefaults.defaultColors().color
-    val tintStrength = if (colors.color == defaultColor) 0.3f else 0.68f
-    val tint = colors.color.copy(alpha = colors.color.alpha * tintStrength)
-    val panel = Modifier.glassPanel(
-        backdrop = backdrop,
-        shape = shape,
-        material = GlassMaterials.puredThinGlass(dark),
-        stroke = GlassEdgeStrokes.forTheme(dark),
-        shadow = null,
-        shading = false,
-    )
-    Box(modifier = modifier, propagateMinConstraints = true) {
-        Box(Modifier.fillMaxSize().then(panel).background(tint))
-        MiuixCard(
-            colors = colors.copy(color = Color.Transparent),
-            cornerRadius = cornerRadius,
-            insideMargin = insideMargin,
-            onClick = onClick,
-            showIndication = showIndication,
-            pressFeedbackType = pressFeedbackType,
-            content = content,
-        )
-    }
 }

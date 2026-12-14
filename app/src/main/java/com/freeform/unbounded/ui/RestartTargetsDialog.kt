@@ -1,6 +1,5 @@
 package com.freeform.unbounded.ui
 
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -31,11 +30,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.state.ToggleableState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -171,31 +170,22 @@ private fun RestartTargetRow(
     checked: Boolean,
     onToggle: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = scope.label + if (isCurrent) "  ·  当前使用" else "",
-                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
-            )
-            Text(
-                text = when (scope) {
-                    RestartScopes.SYSTEM_UI -> "状态栏、自由窗口与锁屏景深"
-                    RestartScopes.AOD -> "息屏显示与锁屏时钟"
-                    RestartScopes.MI_WALLPAPER -> "系统壁纸服务"
-                    else -> if (isCurrent) "正在运行的超级壁纸" else "超级壁纸服务"
-                },
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        Checkbox(
-            state = if (checked) ToggleableState.On else ToggleableState.Off,
-            onClick = null,
-        )
+    val summary = when (scope) {
+        RestartScopes.SYSTEM_UI -> "状态栏、自由窗口与锁屏景深"
+        RestartScopes.AOD -> "息屏显示与锁屏时钟"
+        RestartScopes.MI_WALLPAPER -> "系统壁纸服务"
+        else -> if (isCurrent) "正在运行的超级壁纸" else "超级壁纸服务"
     }
+    BasicComponent(
+        title = scope.label + if (isCurrent) "  ·  当前使用" else "",
+        summary = summary,
+        insideMargin = Os4PreferenceItemMargin,
+        onClick = onToggle,
+        endActions = {
+            Checkbox(
+                state = if (checked) ToggleableState.On else ToggleableState.Off,
+                onClick = onToggle,
+            )
+        },
+    )
 }

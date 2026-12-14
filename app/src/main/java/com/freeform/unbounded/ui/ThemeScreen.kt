@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.ui.unit.dp
 import com.freeform.unbounded.AppSettings
 import com.freeform.unbounded.AppSettingsRepository
@@ -69,8 +68,6 @@ import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
@@ -105,6 +102,15 @@ internal fun ThemeScreen(
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = MiuixTheme.colorScheme.primary)
                         }
                     },
+                    bottomContent = {
+                        Os4SegmentedTabs(
+                            tabs = listOf("跟随系统", "浅色", "深色", "纯黑"),
+                            selectedIndex = darkIndex,
+                            onSelect = { index ->
+                                AppSettingsRepository.setDarkMode(DarkMode.entries[index.coerceIn(0, DarkMode.entries.lastIndex)])
+                            },
+                        )
+                    },
                 )
             }
         },
@@ -127,47 +133,37 @@ internal fun ThemeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { ThemePreviewCard(settings) }
-            item {
-                Os4SegmentedTabs(
-                    tabs = listOf("跟随系统", "浅色", "深色", "纯黑"),
-                    selectedIndex = darkIndex,
-                    onSelect = { index ->
-                        AppSettingsRepository.setDarkMode(DarkMode.entries[index.coerceIn(0, DarkMode.entries.lastIndex)])
-                    },
-                )
-            }
             item {
                 Card(Modifier.fillMaxWidth()) {
-                    SwitchPreference(
+                    Os4SwitchPreference(
                         title = "启用 Monet 颜色",
                         summary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "使用系统壁纸动态颜色" else "当前系统不支持动态取色",
-                        startAction = { Icon(Icons.Rounded.Wallpaper, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                        startAction = { Icon(Icons.Rounded.Wallpaper, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                         checked = settings.monetEnabled,
                         enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onCheckedChange = AppSettingsRepository::setMonetEnabled,
                     )
                     AnimatedVisibility(visible = settings.monetEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         Column {
-                            OverlayDropdownPreference(
+                            Os4DropdownPreference(
                                 title = "强调色",
                                 summary = keyColorLabels[keyColorValues.indexOf(settings.seedColor).coerceAtLeast(0)],
-                                startAction = { Icon(Icons.Rounded.Colorize, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                                startAction = { Icon(Icons.Rounded.Colorize, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                                 items = keyColorLabels,
                                 selectedIndex = keyColorValues.indexOf(settings.seedColor).coerceAtLeast(0),
                                 onSelectedIndexChange = { AppSettingsRepository.setSeedColor(keyColorValues[it]) },
                             )
-                            OverlayDropdownPreference(
+                            Os4DropdownPreference(
                                 title = "色彩风格",
                                 enabled = settings.seedColor != AppSettings.DEFAULT_SEED_COLOR,
                                 summary = if (settings.seedColor == AppSettings.DEFAULT_SEED_COLOR) "跟随系统壁纸色板" else settings.paletteStyle.displayName(),
-                                startAction = { Icon(Icons.Rounded.Style, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                                startAction = { Icon(Icons.Rounded.Style, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                                 items = ThemePaletteStyle.entries.map { it.displayName() },
                                 selectedIndex = ThemePaletteStyle.entries.indexOf(settings.paletteStyle).coerceAtLeast(0),
                                 onSelectedIndexChange = { AppSettingsRepository.setPaletteStyle(ThemePaletteStyle.entries[it]) },
                             )
                             val specs = ThemeColorSpec.entries
-                            OverlayDropdownPreference(
+                            Os4DropdownPreference(
                                 title = "色彩规范",
                                 enabled = settings.seedColor != AppSettings.DEFAULT_SEED_COLOR &&
                                     settings.paletteStyle != ThemePaletteStyle.Cmf,
@@ -180,7 +176,7 @@ internal fun ThemeScreen(
                                 } else {
                                     "当前风格使用 Material 2021"
                                 },
-                                startAction = { Icon(Icons.Rounded.DesignServices, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                                startAction = { Icon(Icons.Rounded.DesignServices, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                                 items = specs.map { it.displayName() },
                                 selectedIndex = specs.indexOf(settings.colorSpec).coerceAtLeast(0),
                                 onSelectedIndexChange = { AppSettingsRepository.setColorSpec(specs[it]) },
@@ -192,36 +188,36 @@ internal fun ThemeScreen(
             item {
                 Card(Modifier.fillMaxWidth()) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        SwitchPreference(
+                        Os4SwitchPreference(
                             title = "模糊",
                             summary = "启用顶栏和底栏的模糊效果",
-                            startAction = { Icon(Icons.Rounded.BlurOn, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                            startAction = { Icon(Icons.Rounded.BlurOn, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                             checked = settings.enableBlur,
                             onCheckedChange = AppSettingsRepository::setEnableBlur,
                         )
                     }
-                    SwitchPreference(
+                    Os4SwitchPreference(
                         title = "悬浮底栏",
                         summary = "使用 KernelSU 风格的悬浮底栏",
-                        startAction = { Icon(Icons.Rounded.CallToAction, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                        startAction = { Icon(Icons.Rounded.CallToAction, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                         checked = settings.floatingBottomBar,
                         onCheckedChange = AppSettingsRepository::setFloatingBottomBar,
                     )
                     AnimatedVisibility(
                         visible = settings.enableBlur && settings.floatingBottomBar && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                     ) {
-                        SwitchPreference(
+                        Os4SwitchPreference(
                             title = "液态玻璃",
                             summary = "启用悬浮底栏的液态玻璃效果",
-                            startAction = { Icon(Icons.Rounded.WaterDrop, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                            startAction = { Icon(Icons.Rounded.WaterDrop, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                             checked = settings.floatingBottomBarBlur,
                             onCheckedChange = AppSettingsRepository::setFloatingBottomBarBlur,
                         )
                     }
-                    SwitchPreference(
+                    Os4SwitchPreference(
                         title = "导航栏角标",
                         summary = "在导航栏显示激活状态提示",
-                        startAction = { Icon(Icons.Rounded.Notifications, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                        startAction = { Icon(Icons.Rounded.Notifications, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                         checked = settings.navigationBadge,
                         onCheckedChange = AppSettingsRepository::setNavigationBadge,
                     )
@@ -229,20 +225,20 @@ internal fun ThemeScreen(
             }
             item {
                 Card(Modifier.fillMaxWidth()) {
-                    SwitchPreference(
+                    Os4SwitchPreference(
                         title = "滑动返回",
                         summary = "向右滑动返回上一级页面",
-                        startAction = { Icon(Icons.Rounded.Swipe, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                        startAction = { Icon(Icons.Rounded.Swipe, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                         checked = settings.swipeDismiss,
                         onCheckedChange = AppSettingsRepository::setSwipeDismiss,
                     )
-                    OverlayDropdownPreference(
+                    Os4DropdownPreference(
                         title = "翻页手势",
                         summary = when (settings.pagerGestureMode) {
                             PagerInterceptionMode.Native -> "使用 Compose 标准手势"
                             PagerInterceptionMode.CrossAxis -> "横向滑动可接管列表惯性滚动"
                         },
-                        startAction = { Icon(Icons.Rounded.ViewCarousel, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                        startAction = { Icon(Icons.Rounded.ViewCarousel, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                         items = listOf("原生", "跨轴接管"),
                         selectedIndex = settings.pagerGestureMode.ordinal,
                         onSelectedIndexChange = { AppSettingsRepository.setPagerGestureMode(PagerInterceptionMode.entries[it]) },
@@ -251,7 +247,7 @@ internal fun ThemeScreen(
                     BasicComponent(
                         title = "页面缩放",
                         summary = "${(scale * 100).roundToInt()}% · 调整整个应用的界面大小",
-                        startAction = { Icon(Icons.Rounded.AspectRatio, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                        startAction = { Icon(Icons.Rounded.AspectRatio, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                         endActions = {
                             TextButton(text = "重置", enabled = scale != 1f, onClick = {
                                 scale = 1f
@@ -281,10 +277,10 @@ internal fun ThemeScreen(
                             color = MiuixTheme.colorScheme.surfaceContainer,
                         ),
                     ) {
-                        SwitchPreference(
+                        Os4SwitchPreference(
                             title = "预测性返回手势",
                             summary = "启用对预测性返回手势的支持。",
-                            startAction = { Icon(Icons.AutoMirrored.Rounded.MenuOpen, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+                            startAction = { Icon(Icons.AutoMirrored.Rounded.MenuOpen, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                             checked = settings.predictiveBack,
                             onCheckedChange = {
                                 AppSettingsRepository.setPredictiveBack(it)

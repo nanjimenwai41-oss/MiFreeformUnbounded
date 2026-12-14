@@ -57,6 +57,7 @@ import com.freeform.unbounded.ui.BlurredBar
 import com.freeform.unbounded.ui.ConfigScreen
 import com.freeform.unbounded.ui.FreeformBoundaryScreen
 import com.freeform.unbounded.ui.HomeScreen
+import com.freeform.unbounded.ui.os4GlassMaterial
 import com.freeform.unbounded.ui.LocalMainNavigationVisibility
 import com.freeform.unbounded.ui.MainNavigationVisibility
 import androidx.compose.material.icons.rounded.Tune
@@ -487,6 +488,7 @@ private fun GlassStyleFloatingBar(
         selectedIndex = selectedIndex,
         onSelect = onSelected,
         backdrop = glassBackdrop,
+        material = os4GlassMaterial(GlassNavigationBarDefaults.material(), 30.dp, 0.95f),
         defaultWindowInsetsPadding = false,
         modifier = Modifier
             .padding(horizontal = 12.dp)

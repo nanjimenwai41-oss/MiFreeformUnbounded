@@ -13,8 +13,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalConfiguration
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.TextButton
+import com.freeform.unbounded.BuildConfig
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Android
@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.Smartphone
@@ -147,10 +148,11 @@ internal fun DeviceInfoCard(info: HomeDeviceInfo?) {
         DeviceInfoRow(Icons.Rounded.Smartphone, "设备", info?.model ?: "正在读取…")
         DeviceInfoRow(Icons.Rounded.Android, "Android", info?.androidVersion ?: "正在读取…")
         DeviceInfoRow(Icons.Rounded.Settings, "澎湃 OS", info?.osVersion ?: "正在读取…")
+        DeviceInfoRow(Icons.Rounded.Info, "应用版本", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         visibleVersionScopes(info?.currentWallpaper).forEach { scope ->
             ScopeVersionRow(scope, info, current = scope == info?.currentWallpaper)
         }
-        ArrowPreference(
+        Os4ArrowPreference(
             title = "更多",
             summary = "其他超级壁纸 · ${moreVersionScopes(info?.currentWallpaper).size} 项",
             onClick = { showMore = true },
@@ -197,7 +199,7 @@ private fun DeviceInfoRow(icon: ImageVector, title: String, summary: String) {
     BasicComponent(
         title = title,
         summary = summary,
-        startAction = { Icon(icon, null, Modifier.padding(end = 6.dp), tint = MiuixTheme.colorScheme.primary) },
+        startAction = { Icon(icon, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
     )
 }
 
