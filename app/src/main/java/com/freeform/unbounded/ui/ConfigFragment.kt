@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -105,14 +104,14 @@ internal fun ConfigScreen(
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 overscrollEffect = null,
                 contentPadding = PaddingValues(
-                    start = 26.dp,
+                    start = 12.dp,
                     top = padding.calculateTopPadding() + 8.dp,
-                    end = 26.dp,
+                    end = 12.dp,
                     bottom = contentBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { SectionLabel("模块功能") }
+                item { Os4SectionHeader("模块功能") }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Os4ArrowPreference(
@@ -122,7 +121,7 @@ internal fun ConfigScreen(
                                 Icon(
                                     Icons.Rounded.AspectRatio,
                                     contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp),
+                                    modifier = Modifier.padding(end = 16.dp),
                                     tint = MiuixTheme.colorScheme.primary,
                                 )
                             },
@@ -135,7 +134,7 @@ internal fun ConfigScreen(
                                 Icon(
                                     Icons.Rounded.AccessTime,
                                     contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp),
+                                    modifier = Modifier.padding(end = 16.dp),
                                     tint = MiuixTheme.colorScheme.primary,
                                 )
                             },
@@ -155,7 +154,7 @@ internal fun ConfigScreen(
                                 Icon(
                                     Icons.Rounded.Layers,
                                     contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp),
+                                    modifier = Modifier.padding(end = 16.dp),
                                     tint = MiuixTheme.colorScheme.primary,
                                 )
                             },
@@ -164,15 +163,16 @@ internal fun ConfigScreen(
                         )
                     }
                 }
-                item { Spacer(Modifier.height(40.dp)) }
                 item {
-                    Os4ArrowPreference(
-                        title = "恢复默认配置",
-                        summary = "边缘距离 196px · 模块功能均关闭",
-                        onClick = {
-                            showResetWarning = true
-                        },
-                    )
+                    Card(Modifier.fillMaxWidth()) {
+                        Os4ArrowPreference(
+                            title = "恢复默认配置",
+                            summary = "边缘距离 196px · 模块功能均关闭",
+                            onClick = {
+                                showResetWarning = true
+                            },
+                        )
+                    }
                 }
             }
         }
