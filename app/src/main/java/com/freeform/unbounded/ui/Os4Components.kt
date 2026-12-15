@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -71,6 +74,9 @@ internal fun Os4Dialog(
     maxWidth: Dp = 520.dp,
     content: @Composable () -> Unit,
 ) {
+    var hidingNavigation by remember { mutableStateOf(false) }
+    LaunchedEffect(show) { if (show) hidingNavigation = true }
+    HideMainNavigation(show || hidingNavigation)
     val backdrop = LocalOs4Backdrop.current.takeIf { isRuntimeShaderSupported() }
     GlassDialog(
         show = show,
@@ -83,7 +89,10 @@ internal fun Os4Dialog(
         stroke = if (backdrop != null) GlassDialogDefaults.stroke() else null,
         maxWidth = maxWidth,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
+        onDismissFinished = {
+            hidingNavigation = false
+            onDismissFinished?.invoke()
+        },
         content = content,
     )
 }
@@ -152,6 +161,8 @@ internal fun Os4DropdownPreference(
     insideMargin: PaddingValues = Os4PreferenceItemMargin,
     enabled: Boolean = true,
 ) {
+    var popupOpen by remember { mutableStateOf(false) }
+    HideMainNavigation(popupOpen)
     val backdrop = LocalOs4Backdrop.current?.takeIf { isRuntimeShaderSupported() }
     GlassDropdownPreference(
         title = title,
@@ -164,6 +175,7 @@ internal fun Os4DropdownPreference(
         enabled = enabled,
         startAction = startAction,
         insideMargin = insideMargin,
+        onExpandedChange = { popupOpen = it },
         onSelectedIndexChange = onSelectedIndexChange,
     )
 }
@@ -299,13 +311,7 @@ internal fun Os4SectionHeader(text: String) {
 @Composable
 internal fun Card(
     modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.defaultColors(
-        color = if (MiuixTheme.colorScheme.background.luminance() < 0.5f) {
-            MiuixTheme.colorScheme.surfaceContainerHigh
-        } else {
-            Color.White
-        },
-    ),
+    colors: CardColors = CardDefaults.defaultColors(),
     cornerRadius: Dp = CardDefaults.CornerRadius,
     insideMargin: PaddingValues = CardDefaults.InsideMargin,
     onClick: (() -> Unit)? = null,

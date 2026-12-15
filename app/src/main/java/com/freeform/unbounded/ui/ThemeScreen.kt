@@ -58,15 +58,14 @@ import com.freeform.unbounded.MIN_MAX_PREDICTIVE_BACK_PROGRESS
 import com.freeform.unbounded.MIN_PAGE_SCALE
 import com.freeform.unbounded.MAX_PAGE_SCALE
 import com.freeform.unbounded.ui.theme.effectiveFor
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
@@ -244,39 +243,30 @@ internal fun ThemeScreen(
                         onSelectedIndexChange = { AppSettingsRepository.setPagerGestureMode(PagerInterceptionMode.entries[it]) },
                     )
                     var scale by remember(settings.pageScale) { mutableFloatStateOf(settings.pageScale) }
-                    BasicComponent(
+                    SliderPreference(
                         title = "页面缩放",
-                        summary = "${(scale * 100).roundToInt()}% · 调整整个应用的界面大小",
-                        startAction = { Icon(Icons.Rounded.AspectRatio, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
+                        summary = "调整整个应用的界面大小",
+                        value = scale,
+                        valueText = "${(scale * 100).roundToInt()}%",
+                        valueRange = MIN_PAGE_SCALE..MAX_PAGE_SCALE,
+                        steps = 2,
+                        showKeyPoints = true,
+                        keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
+                        magnetThreshold = 0.01f,
+                        onValueChange = { scale = it },
+                        onValueChangeFinished = { AppSettingsRepository.setPageScale(scale) },
                         endActions = {
                             TextButton(text = "重置", enabled = scale != 1f, onClick = {
                                 scale = 1f
                                 AppSettingsRepository.setPageScale(1f)
                             })
                         },
-                        bottomAction = {
-                            Slider(
-                                value = scale,
-                                onValueChange = { scale = it },
-                                onValueChangeFinished = { AppSettingsRepository.setPageScale(scale) },
-                                valueRange = MIN_PAGE_SCALE..MAX_PAGE_SCALE,
-                                showKeyPoints = true,
-                                keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
-                                magnetThreshold = 0.01f,
-                                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                            )
-                        },
                     )
                 }
             }
             item {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainer,
-                        ),
-                    ) {
+                    Card(Modifier.fillMaxWidth()) {
                         Os4SwitchPreference(
                             title = "预测性返回手势",
                             summary = "启用对预测性返回手势的支持。",

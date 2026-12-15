@@ -4,7 +4,6 @@ import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,7 +59,6 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.layout.BoxWithConstraints
 
 @Composable
 internal fun HomeScreen(
@@ -116,7 +114,6 @@ internal fun HomeScreen(
                 item {
                     HomeStatusGrid(
                         status = status,
-                        deviceInfo = deviceInfo,
                         monetEnabled = monetEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                     )
                 }
@@ -139,74 +136,13 @@ internal fun HomeScreen(
 @Composable
 private fun HomeStatusGrid(
     status: ModuleStatus,
-    deviceInfo: HomeDeviceInfo?,
     monetEnabled: Boolean,
 ) {
-    val wallpaperLabel = when {
-        deviceInfo == null -> "正在读取…"
-        deviceInfo.currentWallpaper == null -> "未使用"
-        else -> deviceInfo.currentWallpaper.label.removeSuffix("超级壁纸")
-    }
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        if (maxWidth >= 600.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                KernelStyleStatusCard(
-                    status = status,
-                    monetEnabled = monetEnabled,
-                    modifier = Modifier.weight(1f).height(112.dp),
-                )
-                HomeStatCard("Android", deviceInfo?.androidVersion ?: "正在读取…", Modifier.weight(1f).height(112.dp))
-                HomeStatCard("当前壁纸", wallpaperLabel, Modifier.weight(1f).height(112.dp))
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                KernelStyleStatusCard(
-                    status = status,
-                    monetEnabled = monetEnabled,
-                    modifier = Modifier.weight(1f).aspectRatio(1f),
-                )
-                Column(
-                    modifier = Modifier.weight(1f).aspectRatio(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    HomeStatCard("Android", deviceInfo?.androidVersion ?: "正在读取…", Modifier.weight(1f))
-                    HomeStatCard("当前壁纸", wallpaperLabel, Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeStatCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = title,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Text(
-                text = value,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-    }
+    KernelStyleStatusCard(
+        status = status,
+        monetEnabled = monetEnabled,
+        modifier = Modifier.fillMaxWidth().height(132.dp),
+    )
 }
 
 @Composable
