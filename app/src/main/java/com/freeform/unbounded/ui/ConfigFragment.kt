@@ -113,59 +113,56 @@ internal fun ConfigScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 item { SectionLabel("模块功能") }
-                item { Spacer(Modifier.height(22.dp)) }
                 item {
-                    Os4ArrowPreference(
-                        title = "自由窗口边界保护",
-                        summary = "总开关、最小可见距离和精细调节",
-                        startAction = {
-                            Icon(
-                                Icons.Rounded.AspectRatio,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 6.dp),
-                                tint = MiuixTheme.colorScheme.primary,
-                            )
-                        },
-                        onClick = onOpenFreeformBoundary,
-                    )
-                }
-                item {
-                    Os4SwitchPreference(
-                        title = "强制使用玻璃时钟",
-                        summary = "用于动态壁纸等不支持玻璃时钟的场景；修改后重启系统界面与息屏编辑",
-                        startAction = {
-                            Icon(
-                                Icons.Rounded.AccessTime,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 6.dp),
-                                tint = MiuixTheme.colorScheme.primary,
-                            )
-                        },
-                        checked = config.aodGlassEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) {
-                                showGlassWarning = true
-                            } else {
-                                ConfigRepository.setAodGlassEnabled(false)
-                            }
-                        },
-                    )
-                }
-                item {
-                    Os4SwitchPreference(
-                        title = "超级壁纸景深",
-                        summary = "将动态壁纸景深用于超级壁纸；修改后重启系统界面",
-                        startAction = {
-                            Icon(
-                                Icons.Rounded.Layers,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 6.dp),
-                                tint = MiuixTheme.colorScheme.primary,
-                            )
-                        },
-                        checked = config.superWallpaperDepthEnabled,
-                        onCheckedChange = ConfigRepository::setSuperWallpaperDepthEnabled,
-                    )
+                    Card(Modifier.fillMaxWidth()) {
+                        Os4ArrowPreference(
+                            title = "自由窗口边界保护",
+                            summary = "总开关、最小可见距离和精细调节",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.AspectRatio,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                            onClick = onOpenFreeformBoundary,
+                        )
+                        Os4SwitchPreference(
+                            title = "强制使用玻璃时钟",
+                            summary = "用于动态壁纸等不支持玻璃时钟的场景；修改后重启系统界面与息屏编辑",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.AccessTime,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                            checked = config.aodGlassEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    showGlassWarning = true
+                                } else {
+                                    ConfigRepository.setAodGlassEnabled(false)
+                                }
+                            },
+                        )
+                        Os4SwitchPreference(
+                            title = "超级壁纸景深",
+                            summary = "将动态壁纸景深用于超级壁纸；修改后重启系统界面",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Layers,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                            checked = config.superWallpaperDepthEnabled,
+                            onCheckedChange = ConfigRepository::setSuperWallpaperDepthEnabled,
+                        )
+                    }
                 }
                 item { Spacer(Modifier.height(40.dp)) }
                 item {
