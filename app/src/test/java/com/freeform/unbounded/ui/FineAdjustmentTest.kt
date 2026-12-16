@@ -7,7 +7,9 @@ import com.freeform.unbounded.ModuleStatus
 import com.freeform.unbounded.ModuleConfigKeys
 import com.freeform.unbounded.normalizePageScale
 import com.freeform.unbounded.showModuleStatusBadge
-import com.freeform.unbounded.useLiquidGlass
+import com.freeform.unbounded.NavigationBarStyle
+import com.freeform.unbounded.migrateNavigationBarStyle
+import com.freeform.unbounded.runtimeSafe
 
 class FineAdjustmentTest {
     @Test
@@ -54,11 +56,27 @@ class FineAdjustmentTest {
     }
 
     @Test
-    fun liquidGlassRequiresEveryUserToggleAndSupportedPlatform() {
-        assertEquals(true, AppSettings(floatingBottomBar = true).useLiquidGlass(33))
-        assertEquals(false, AppSettings(enableBlur = false).useLiquidGlass(33))
-        assertEquals(false, AppSettings(floatingBottomBarBlur = false).useLiquidGlass(33))
-        assertEquals(false, AppSettings().useLiquidGlass(32))
+    fun bottomBarStylesMigrateLegacyGlassAndKeepExplicitChoice() {
+        assertEquals(
+            NavigationBarStyle.LIQUID_GLASS,
+            migrateNavigationBarStyle(null, legacyLiquidGlassEnabled = true),
+        )
+        assertEquals(
+            NavigationBarStyle.OS4,
+            migrateNavigationBarStyle(null, legacyLiquidGlassEnabled = false),
+        )
+        assertEquals(
+            NavigationBarStyle.OS3,
+            migrateNavigationBarStyle("os3", legacyLiquidGlassEnabled = true),
+        )
+    }
+
+    @Test
+    fun liquidGlassFallsBackWhenRuntimeShadersAreUnavailable() {
+        assertEquals(NavigationBarStyle.OS3, NavigationBarStyle.LIQUID_GLASS.runtimeSafe(32, true))
+        assertEquals(NavigationBarStyle.OS3, NavigationBarStyle.LIQUID_GLASS.runtimeSafe(35, false))
+        assertEquals(NavigationBarStyle.LIQUID_GLASS, NavigationBarStyle.LIQUID_GLASS.runtimeSafe(35, true))
+        assertEquals(NavigationBarStyle.OS4, NavigationBarStyle.OS4.runtimeSafe(31, false))
     }
 
     @Test

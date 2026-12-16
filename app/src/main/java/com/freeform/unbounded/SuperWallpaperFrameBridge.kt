@@ -988,7 +988,7 @@ internal object SuperWallpaperFrameBridge {
     private const val EXTRA_FRAME_UPTIME = "frame_uptime"
     private fun frameUri(context: Context, sequence: Int, kind: String): android.net.Uri =
         android.net.Uri.parse("content://$FRAME_PROVIDER_AUTHORITY/$sequence-$kind")
-    private const val FRAME_PROVIDER_AUTHORITY = "com.freeform.unbounded.depth-frames"
+    private const val FRAME_PROVIDER_AUTHORITY = "${BuildConfig.APPLICATION_ID}.depth-frames"
     private const val MIN_BROADCAST_INTERVAL_NANOS = 16_666_667L
     private const val DEPTH_EVALUATOR_MIN_INTERVAL_MILLIS = 100L
     private const val FOREGROUND_RETRY_DELAY_MILLIS = 40L

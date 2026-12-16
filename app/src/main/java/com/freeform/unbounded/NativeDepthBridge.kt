@@ -174,7 +174,7 @@ internal object NativeDepthBridge {
 
         runCatching {
             val context = processContext()
-            val info = context?.packageManager?.getApplicationInfo("com.freeform.unbounded", 0)
+            val info = context?.packageManager?.getApplicationInfo(BuildConfig.APPLICATION_ID, 0)
             nativeLibraryDir = info?.nativeLibraryDir
             nativeLibraryDir?.takeIf { it.isNotBlank() }?.let {
                 candidates += File(it, fileName).path

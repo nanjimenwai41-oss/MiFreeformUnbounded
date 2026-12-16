@@ -385,6 +385,24 @@ class FreeformHook : XposedModule() {
         val featureEnabled = when {
             rule.action in FREEFORM_ACTIONS -> config.freeformBoundaryEnabled
             rule.action in AOD_GLASS_ACTIONS -> config.aodGlassEnabled
+            rule.action == HookAction.ENABLE_AOD_SUPER_WALLPAPER ->
+                config.aodDynamicWallpaperEnabled
+            rule.action == HookAction.ENABLE_DYNAMIC_WALLPAPER_ZOOM ->
+                config.wallpaperZoomEnabled
+            rule.action == HookAction.AOD_NOTIFICATION_ANIMATION ->
+                !config.aodNotificationAnimationsEnabled
+            rule.action == HookAction.AOD_TEMPORARY_DURATION -> config.aodTemporaryDurationMs > 0
+            rule.action == HookAction.AOD_SMART_DURATION -> config.aodSmartDurationMs > 0
+            rule.action == HookAction.AOD_ALWAYS_WHILE_CHARGING ->
+                config.aodAlwaysWhileChargingEnabled
+            rule.action == HookAction.AOD_ALLOW_POWER_SAVE -> config.aodAllowPowerSaveEnabled
+            rule.action == HookAction.MUTE_WALLPAPER_VIDEO -> config.wallpaperVideoMuted
+            rule.action == HookAction.LOOP_WALLPAPER_VIDEO -> config.wallpaperVideoLoopEnabled
+            rule.action == HookAction.SCALE_WALLPAPER_VIDEO -> config.wallpaperVideoScaleMode != 0
+            rule.action == HookAction.DISABLE_WALLPAPER_COLOR_EXTRACTION ->
+                config.wallpaperColorExtractionDisabled
+            rule.action == HookAction.DISABLE_WALLPAPER_PARALLAX -> config.wallpaperParallaxDisabled
+            rule.action == HookAction.DISABLE_WALLPAPER_DIM -> config.wallpaperDimDisabled
             rule.action == HookAction.ENABLE_SUPER_WALLPAPER_VIDEO_DEPTH ->
                 config.superWallpaperDepthEnabled
             rule.action == HookAction.ENABLE_SUPER_WALLPAPER_VIDEO_RENDER ->
@@ -419,6 +437,46 @@ class FreeformHook : XposedModule() {
         }
 
         return when (rule.action) {
+            HookAction.ENABLE_AOD_SUPER_WALLPAPER -> {
+                logLimited(Log.INFO, hookId, "Enabled AOD style compatibility for Super wallpaper")
+                true
+            }
+
+            HookAction.ENABLE_DYNAMIC_WALLPAPER_ZOOM -> {
+                logLimited(Log.INFO, hookId, "Enabled dynamic wallpaper zoom transition")
+                true
+            }
+
+            HookAction.AOD_NOTIFICATION_ANIMATION -> false
+            HookAction.AOD_TEMPORARY_DURATION -> config.aodTemporaryDurationMs
+            HookAction.AOD_SMART_DURATION -> config.aodSmartDurationMs
+            HookAction.AOD_ALWAYS_WHILE_CHARGING -> aodAlwaysWhileChargingOverride(
+                originalResult = chain.proceed() as Boolean,
+                charging = isAodCharging(method),
+            )
+            HookAction.AOD_ALLOW_POWER_SAVE -> {
+                val context = chain.getArg(0)
+                val superSaveModeOpen = context?.let { readSuperSaveModeOpen(method, it) }
+                val originalResult = chain.proceed() as Boolean
+                aodPowerSaveOverride(originalResult, superSaveModeOpen)
+            }
+
+            HookAction.MUTE_WALLPAPER_VIDEO -> chain.proceed(arrayOf(0f))
+            HookAction.LOOP_WALLPAPER_VIDEO -> chain.proceed(arrayOf(true))
+            HookAction.SCALE_WALLPAPER_VIDEO -> chain.proceed(
+                arrayOf(config.wallpaperVideoScaleMode),
+            )
+            HookAction.DISABLE_WALLPAPER_COLOR_EXTRACTION -> false
+            HookAction.DISABLE_WALLPAPER_PARALLAX -> chain.proceed(
+                wallpaperOffsetsWithoutHorizontalParallax(
+                    yOffset = chain.getArg(1),
+                    yOffsetStep = chain.getArg(3),
+                    yPixelOffset = chain.getArg(5),
+                ),
+            )
+
+            HookAction.DISABLE_WALLPAPER_DIM -> chain.proceed(arrayOf(0f))
+
             HookAction.DISABLE_BOOLEAN -> {
                 logLimited(
                     Log.INFO,
@@ -1199,6 +1257,51 @@ class FreeformHook : XposedModule() {
             aodGlassEnabled = runCatching {
                 prefs.getBoolean(ModuleConfigKeys.AOD_GLASS_ENABLED, false)
             }.getOrDefault(false),
+            aodDynamicWallpaperEnabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.AOD_DYNAMIC_WALLPAPER_ENABLED, false)
+            }.getOrDefault(false),
+            wallpaperZoomEnabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.WALLPAPER_ZOOM_ENABLED, false)
+            }.getOrDefault(false),
+            aodNotificationAnimationsEnabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.AOD_NOTIFICATION_ANIMATIONS_ENABLED, true)
+            }.getOrDefault(true),
+            aodAlwaysWhileChargingEnabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.AOD_ALWAYS_WHILE_CHARGING_ENABLED, false)
+            }.getOrDefault(false),
+            aodAllowPowerSaveEnabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.AOD_ALLOW_POWER_SAVE_ENABLED, false)
+            }.getOrDefault(false),
+            aodTemporaryDurationMs = runCatching {
+                normalizeAodDuration(
+                    prefs.getInt(ModuleConfigKeys.AOD_TEMPORARY_DURATION_MS, 0),
+                    AodDurationKind.TEMPORARY,
+                )
+            }.getOrDefault(0),
+            aodSmartDurationMs = runCatching {
+                normalizeAodDuration(
+                    prefs.getInt(ModuleConfigKeys.AOD_SMART_DURATION_MS, 0),
+                    AodDurationKind.SMART,
+                )
+            }.getOrDefault(0),
+            wallpaperVideoMuted = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.WALLPAPER_VIDEO_MUTED, false)
+            }.getOrDefault(false),
+            wallpaperVideoLoopEnabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.WALLPAPER_VIDEO_LOOP_ENABLED, false)
+            }.getOrDefault(false),
+            wallpaperVideoScaleMode = runCatching {
+                normalizeWallpaperScaleMode(prefs.getInt(ModuleConfigKeys.WALLPAPER_VIDEO_SCALE_MODE, 0))
+            }.getOrDefault(0),
+            wallpaperColorExtractionDisabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.WALLPAPER_COLOR_EXTRACTION_DISABLED, false)
+            }.getOrDefault(false),
+            wallpaperParallaxDisabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.WALLPAPER_PARALLAX_DISABLED, false)
+            }.getOrDefault(false),
+            wallpaperDimDisabled = runCatching {
+                prefs.getBoolean(ModuleConfigKeys.WALLPAPER_DIM_DISABLED, false)
+            }.getOrDefault(false),
             superWallpaperDepthEnabled = runCatching {
                 prefs.getBoolean(ModuleConfigKeys.SUPER_WALLPAPER_DEPTH_ENABLED, false)
             }.getOrDefault(false),
@@ -1416,6 +1519,21 @@ class FreeformHook : XposedModule() {
         null
     }.getOrNull()
 
+    private fun isAodCharging(method: Method): Boolean = runCatching {
+        method.declaringClass.classLoader
+            ?.loadClass("com.miui.aod.util.BatteryController")
+            ?.getMethod("isCharging")
+            ?.invoke(null) == true
+    }.getOrDefault(false)
+
+    private fun readSuperSaveModeOpen(method: Method, context: Any): Boolean? = runCatching {
+        val settingsClass = method.declaringClass.classLoader
+            ?.loadClass("com.miui.aod.widget.AODSettings")
+            ?: return@runCatching null
+        settingsClass.getMethod("isSuperSaveModeOpen", method.parameterTypes[0])
+            .invoke(null, context) as? Boolean
+    }.getOrNull()
+
     private fun isValidScale(value: Float): Boolean =
         value.isFinite() && value > 0.01f && value <= 4f
 
@@ -1423,6 +1541,19 @@ class FreeformHook : XposedModule() {
         val securityMarginPx: Int = ModuleConfigKeys.DEFAULT_MARGIN,
         val freeformBoundaryEnabled: Boolean = false,
         val aodGlassEnabled: Boolean = false,
+        val aodDynamicWallpaperEnabled: Boolean = false,
+        val wallpaperZoomEnabled: Boolean = false,
+        val aodNotificationAnimationsEnabled: Boolean = true,
+        val aodAlwaysWhileChargingEnabled: Boolean = false,
+        val aodAllowPowerSaveEnabled: Boolean = false,
+        val aodTemporaryDurationMs: Int = 0,
+        val aodSmartDurationMs: Int = 0,
+        val wallpaperVideoMuted: Boolean = false,
+        val wallpaperVideoLoopEnabled: Boolean = false,
+        val wallpaperVideoScaleMode: Int = 0,
+        val wallpaperColorExtractionDisabled: Boolean = false,
+        val wallpaperParallaxDisabled: Boolean = false,
+        val wallpaperDimDisabled: Boolean = false,
         val superWallpaperDepthEnabled: Boolean = false,
     )
 

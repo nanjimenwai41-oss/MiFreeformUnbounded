@@ -35,20 +35,24 @@ def sdk_tool(name: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apk", type=Path, default=ROOT / "app/build/outputs/apk/release/app-release.apk")
+    parser.add_argument("--apk", type=Path)
+    parser.add_argument("--migration", action="store_true", help="check the old-package migration APK")
     args = parser.parse_args()
-    version, code = read_version(ROOT)
+    variant = "migration" if args.migration else "release"
+    apk_path = args.apk or ROOT / f"app/build/outputs/apk/{variant}/app-{variant}.apk"
+    application_id = "com.freeform.unbounded" if args.migration else "io.github.nanjimenwai41_oss.mifreeformunbounded"
+    version, code = read_version(ROOT, migration=args.migration)
     expected_certificate = (ROOT / "tools/release-certificate.sha256").read_text().strip().lower()
-    badging = subprocess.check_output([sdk_tool("aapt"), "dump", "badging", str(args.apk)], text=True, encoding="utf-8")
-    if not re.search(rf"package: name='com\.freeform\.unbounded' versionCode='{re.escape(code)}' versionName='{re.escape(version)}'", badging):
+    badging = subprocess.check_output([sdk_tool("aapt"), "dump", "badging", str(apk_path)], text=True, encoding="utf-8")
+    if not re.search(rf"package: name='{re.escape(application_id)}' versionCode='{re.escape(code)}' versionName='{re.escape(version)}'", badging):
         raise SystemExit("Release APK package/version does not match source metadata")
     if "application-debuggable" in badging:
         raise SystemExit("Release APK must not be debuggable")
-    certificates = subprocess.check_output([sdk_tool("apksigner"), "verify", "--print-certs", str(args.apk)], text=True, encoding="utf-8")
+    certificates = subprocess.check_output([sdk_tool("apksigner"), "verify", "--print-certs", str(apk_path)], text=True, encoding="utf-8")
     digests = re.findall(r"certificate SHA-256 digest:\s*([0-9a-fA-F]+)", certificates)
     if len(digests) != 1 or digests[0].lower() != expected_certificate:
         raise SystemExit("Release APK certificate does not match the published legacy Release identity")
-    with zipfile.ZipFile(args.apk) as apk:
+    with zipfile.ZipFile(apk_path) as apk:
         metadata = parse_properties(apk.read("META-INF/xposed/module.prop").decode("utf-8"))
         if (metadata.get("version"), metadata.get("versionCode")) != (f"v{version}", code):
             raise SystemExit("Packaged Xposed version does not match version.properties")

@@ -14,6 +14,7 @@ from version_metadata import read_version, parse_properties
 
 
 ROOT = Path(__file__).resolve().parents[1]
+NEW_PACKAGE_PREFIX = "new-v"
 
 
 def semver_key(name: str) -> tuple:
@@ -58,17 +59,34 @@ def select_previous_release(releases: list, current_tag: str, is_ancestor) -> st
     candidates = []
     for record in records:
         tag = record.get("tag_name", "")
-        if record.get("draft") or not record.get("published_at") or tag == current_tag or not tag.startswith("v"):
+        if record.get("draft") or not record.get("published_at") or tag == current_tag:
+            continue
+        new_package = tag.startswith(NEW_PACKAGE_PREFIX)
+        if new_package and not current_tag.startswith(NEW_PACKAGE_PREFIX):
+            continue
+        prefix = NEW_PACKAGE_PREFIX if new_package else "v"
+        if not tag.startswith(prefix):
             continue
         try:
-            key = semver_key(tag[1:])
+            key = semver_key(tag[len(prefix):])
         except ValueError:
             continue
         if is_ancestor(tag):
-            candidates.append((key, tag))
+            candidates.append((new_package, key, tag))
     if not candidates:
         raise ValueError("No published ancestor release found")
-    return max(candidates)[1]
+    return max(candidates)[2]
+
+
+def verify_package_upgrade(name: str, code: str, migration_code: str, previous_ref: str) -> None:
+    previous_name, previous_code = read_version(ROOT, previous_ref)
+    if previous_ref.startswith(NEW_PACKAGE_PREFIX):
+        verify_upgrade(name, code, previous_name, previous_code)
+        _, previous_code = read_version(ROOT, previous_ref, migration=True)
+    elif (name, code) != ("1.0.0", "1"):
+        raise ValueError("The new package must start at 1.0.0 (1) when upgrading from a legacy tag")
+    if int(migration_code) <= int(previous_code):
+        raise ValueError(f"migrationVersionCode {migration_code} must exceed {previous_code}")
 
 
 def read(path: Path) -> str:
@@ -80,7 +98,7 @@ def read(path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", help="Optional release tag, for example v3.0.0")
+    parser.add_argument("--tag", help="Optional release tag, for example new-v1.0.0")
     baseline = parser.add_mutually_exclusive_group()
     baseline.add_argument("--previous-ref", help="Require an upgrade over this existing Git ref")
     baseline.add_argument("--published-releases", type=Path, help="GitHub published-release JSON, including paginated arrays")
@@ -90,17 +108,19 @@ def main() -> int:
 
     try:
         version_name, version_code = read_version(ROOT)
+        _, migration_code = read_version(ROOT, migration=True)
         channel = parse_properties(read(ROOT / "version.properties"))["releaseChannel"]
     except (OSError, KeyError, ValueError) as error:
         raise SystemExit(f"Version metadata error: {error}") from error
 
+    expected_tag = f"{NEW_PACKAGE_PREFIX}{version_name}"
     if args.tag:
-        expected_tag = f"v{version_name}"
         if args.tag != expected_tag:
             raise SystemExit(f"Tag {args.tag!r} does not match {expected_tag!r}")
 
     try:
         validate_version(version_name, version_code)
+        validate_version(version_name, migration_code)
         validate_channel(version_name, channel)
         previous_ref = args.previous_ref
         if args.published_releases:
@@ -110,12 +130,11 @@ def main() -> int:
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 ).returncode == 0
             previous_ref = select_previous_release(
-                json.loads(read(args.published_releases)), args.tag or f"v{version_name}", is_ancestor,
+                json.loads(read(args.published_releases)), expected_tag, is_ancestor,
             )
         if previous_ref:
-            previous_name, previous_code = read_version(ROOT, previous_ref)
-            verify_upgrade(version_name, version_code, previous_name, previous_code)
-    except (ValueError, subprocess.CalledProcessError) as error:
+            verify_package_upgrade(version_name, version_code, migration_code, previous_ref)
+    except (ValueError, KeyError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"Version verification failed: {error}") from error
 
     if args.github_output:

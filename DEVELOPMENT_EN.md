@@ -39,29 +39,34 @@ APKs use Gradle `externalNativeBuild` outputs. `tools/verify-native.py` compares
 Root `version.properties` is the only version source:
 
 ```properties
-versionName=3.1.1-rc.1
-versionCode=20261096
-releaseChannel=prerelease
+versionName=1.0.0
+versionCode=1
+migrationVersionCode=20261098
+releaseChannel=stable
 ```
 
 Gradle sets Android version metadata and generates `BuildConfig` and the packaged Xposed `module.prop`. The Xposed template is `app/src/main/xposed/module.prop`; do not maintain another version copy.
 
 Use PATCH for fixes, MINOR for compatible features, and MAJOR for incompatible changes. Prereleases use `-rc.N` or `-beta.N`; stable versions have no suffix. `releaseChannel` must be `prerelease` or `stable` and agree with the suffix. Prereleases must not become Latest.
 
+The new application ID uses `new-v` tags and a separate version sequence. The migration APK continues the legacy sequence through `migrationVersionCode`.
+
 Increment `versionCode` for every distributed build across all channels. It is an installation sequence, not a date. Never reuse it or exceed `2100000000`. Ordinary source commits do not require a version bump.
 
 ## Publishing
 
-Publish only on an explicit user request. Update the version source, both changelog sections, and `releases/v<version>.md`. README updates are limited to user-facing version links and compatibility; omit build gates, repository procedures, local paths and UI inventories.
+Publish only on an explicit user request. Update the version source, both changelog sections, and `releases/new-v<version>.md`. README updates are limited to user-facing version links and compatibility; omit build gates, repository procedures, local paths and UI inventories.
 
 The tag workflow runs the full release gates:
 
 ```powershell
 python -B -m unittest discover -s tools/tests -p 'test_*.py'
-python tools/verify-version.py --tag v3.1.1-rc.1 --previous-ref v3.1.0
-.\gradlew.bat :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --no-daemon --console=plain
+python tools/verify-version.py --tag new-v1.0.0 --previous-ref v3.1.1-rc.2
+.\gradlew.bat :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:lintMigration :app:assembleMigration --no-daemon --console=plain
 python tools/verify-native.py --variant release
 python tools/verify-release-apk.py
+python tools/verify-native.py --variant migration
+python tools/verify-release-apk.py --migration
 ```
 
 Run the full set locally when changing version generation, signing or packaging. Other changes need only relevant local checks before CI. Experiment export is optional and copies, rather than moves, the standard APK.
@@ -72,8 +77,8 @@ After checks pass, commit a clean worktree on `main`, push it, and create an ann
 
 ```powershell
 git push origin main
-git tag -a v3.1.1-rc.1 -m "Pre-release v3.1.1-rc.1"
-git push origin v3.1.1-rc.1
+git tag -a new-v1.0.0 -m "Release v1.0.0"
+git push origin new-v1.0.0
 ```
 
 The workflow checks ancestry and version progression, runs tests, lint and the signed Release build, validates the APK, and publishes the versioned APK and `SHA256SUMS.txt`. Verify workflow success, release type and public assets before calling the release complete. Do not move published tags or replace existing assets.

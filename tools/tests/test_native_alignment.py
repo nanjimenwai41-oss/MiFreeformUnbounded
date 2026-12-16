@@ -21,6 +21,10 @@ def elf(alignment=16384, address=0, kind=1):
 
 
 class NativeAlignmentTest(unittest.TestCase):
+    def test_native_build_type_matches_application_variant(self):
+        self.assertEqual("Debug", native.NATIVE_VARIANT_BY_BUILD_TYPE["migrationDebug"])
+        self.assertEqual("Release", native.NATIVE_VARIANT_BY_BUILD_TYPE["migration"])
+
     def test_supports_16kb_and_larger_load_alignment(self):
         for alignment in (16384, 65536):
             native.verify_elf_alignment(elf(alignment))

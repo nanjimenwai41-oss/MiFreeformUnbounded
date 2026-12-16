@@ -6,6 +6,13 @@ from pathlib import Path
 import struct
 import zipfile
 
+NATIVE_VARIANT_BY_BUILD_TYPE = {
+    "debug": "Debug",
+    "release": "Release",
+    "migration": "Release",
+    "migrationDebug": "Debug",
+}
+
 
 def program_headers(data: bytes):
     if data[:6] != b"\x7fELF\x02\x01":
@@ -72,13 +79,14 @@ def build_id(data: bytes) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--variant", choices=("debug", "release"), default="release")
+    parser.add_argument("--variant", choices=("debug", "release", "migration", "migrationDebug"), default="release")
     parser.add_argument("--apk", type=Path)
     parser.add_argument("--native-library", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     apk = args.apk or root / f"app/build/outputs/apk/{args.variant}/app-{args.variant}.apk"
-    candidates = list((root / "app/build/intermediates/cxx" / args.variant.capitalize()).glob(
+    native_variant = NATIVE_VARIANT_BY_BUILD_TYPE[args.variant]
+    candidates = list((root / "app/build/intermediates/cxx" / native_variant).glob(
         "*/obj/local/arm64-v8a/libfreeformnative.so"))
     library = args.native_library or (max(candidates, key=lambda p: p.stat().st_mtime) if candidates else None)
     if library is None:

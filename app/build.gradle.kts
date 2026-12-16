@@ -37,6 +37,7 @@ val moduleVersion = Properties().apply {
 }
 val releaseVersionName = moduleVersion.getProperty("versionName")
 val releaseVersionCode = moduleVersion.getProperty("versionCode").toInt()
+val migrationVersionCode = moduleVersion.getProperty("migrationVersionCode").toInt()
 
 android {
     namespace = "com.freeform.unbounded"
@@ -48,7 +49,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.freeform.unbounded"
+        applicationId = "io.github.nanjimenwai41_oss.mifreeformunbounded"
         minSdk = 31
         targetSdk = 37
         versionCode = releaseVersionCode
@@ -100,6 +101,15 @@ android {
             proguardFiles("proguard-rules.pro")
             signingConfig = signingConfigs.getByName("legacyRelease")
         }
+        // The previous app needs a same-certificate update before it can export its settings.
+        create("migration") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+        }
+        create("migrationDebug") {
+            initWith(getByName("debug"))
+            matchingFallbacks += "debug"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -138,12 +148,17 @@ android {
 
 androidComponents {
     onVariants { variant ->
+        val migration = variant.buildType == "migration" || variant.buildType == "migrationDebug"
+        if (migration) {
+            variant.applicationId.set("com.freeform.unbounded")
+            variant.outputs.forEach { it.versionCode.set(migrationVersionCode) }
+        }
         val metadata = tasks.register<GenerateXposedMetadata>(
             "generate${variant.name.replaceFirstChar { it.uppercaseChar() }}XposedMetadata"
         ) {
             templateFile.set(layout.projectDirectory.file("src/main/xposed/module.prop"))
             moduleVersionName.set(releaseVersionName)
-            moduleVersionCode.set(releaseVersionCode)
+            moduleVersionCode.set(if (migration) migrationVersionCode else releaseVersionCode)
         }
         variant.sources.resources?.addGeneratedSourceDirectory(metadata, GenerateXposedMetadata::outputDirectory)
     }
@@ -152,6 +167,7 @@ androidComponents {
 dependencies {
     compileOnly(libs.xposed.api)
     implementation(libs.xposed.service)
+    implementation(libs.gson)
     implementation("com.bytedance:bytehook:1.1.2")
     implementation("com.bytedance.android:shadowhook:2.0.1")
     implementation(platform(libs.androidx.compose.bom))

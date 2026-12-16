@@ -301,7 +301,7 @@ internal object ClockMaskTransport {
     private const val METHOD_GET_ENDPOINT = "get-clock-mask-endpoint"
     private const val EXTRA_ENDPOINT = "clock_mask_endpoint"
     private const val EXTRA_REGISTERED = "clock_mask_registered"
-    private val PROVIDER_URI: Uri = Uri.parse("content://com.freeform.unbounded.depth-frames")
+    private val PROVIDER_URI: Uri = Uri.parse("content://${BuildConfig.APPLICATION_ID}.depth-frames")
 }
 
 internal object ClockMaskTransportPolicy {

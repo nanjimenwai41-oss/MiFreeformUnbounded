@@ -38,7 +38,7 @@ def shot(name):
 if run('get-state') != 'device':
     raise RuntimeError('设备不在线')
 boot = run('shell', 'cat', '/proc/sys/kernel/random/boot_id')
-save('module.txt', 'shell', 'dumpsys', 'package', 'com.freeform.unbounded')
+save('module.txt', 'shell', 'dumpsys', 'package', 'io.github.nanjimenwai41_oss.mifreeformunbounded')
 power = run('shell', 'dumpsys', 'power')
 if 'showing=true' not in run('shell', 'dumpsys', 'window', 'policy'):
     run('shell', 'input', 'keyevent', 'KEYCODE_SLEEP')

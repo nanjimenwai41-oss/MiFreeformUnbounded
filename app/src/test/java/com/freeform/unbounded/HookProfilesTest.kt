@@ -7,12 +7,135 @@ import org.junit.Test
 
 class HookProfilesTest {
     @Test
+    fun powerSaveOverrideOnlyAllowsAodInOrdinaryPowerSaveMode() {
+        assertFalse(aodPowerSaveOverride(false, false))
+        assertFalse(aodPowerSaveOverride(true, false))
+        assertTrue(aodPowerSaveOverride(true, true))
+        assertTrue(aodPowerSaveOverride(true, null))
+    }
+
+    @Test
+    fun wallpaperParallaxOverrideCentersHorizontalOffsetAndPreservesVerticalValues() {
+        val original = arrayOf<Any?>(0.2f, 0.75f, 0.1f, -1f, 42, 24)
+
+        assertEquals(
+            listOf(0.5f, 0.75f, 0f, -1f, 0, 24),
+            wallpaperOffsetsWithoutHorizontalParallax(original[1], original[3], original[5]).toList(),
+        )
+    }
+
+    @Test
     fun booleanDisableRuleRequiresExactNameAndBooleanReturnType() {
         val rule = MethodHookRule(setOf("isEnterPin"), HookAction.DISABLE_BOOLEAN)
 
         assertTrue(rule.matches("isEnterPin", "boolean", emptyList()))
         assertFalse(rule.matches("isEnterPin", "java.lang.Boolean", emptyList()))
         assertFalse(rule.matches("isEnterPinAnimation", "boolean", emptyList()))
+    }
+
+    @Test
+    fun alwaysWhileChargingKeepsStockBehaviorAndEnablesAodDuringCharge() {
+        assertFalse(aodAlwaysWhileChargingOverride(false, false))
+        assertTrue(aodAlwaysWhileChargingOverride(false, true))
+        assertTrue(aodAlwaysWhileChargingOverride(true, false))
+        assertTrue(aodAlwaysWhileChargingOverride(true, true))
+    }
+
+    @Test
+    fun aodSuperWallpaperCompatibilityMatchesOnlyTheVerifiedSupportMethod() {
+        val profile = HookProfiles.aod.first { it.className == "com.miui.aod.common.StyleInfo" }
+        val rule = profile.rules.single()
+
+        assertEquals(HookAction.ENABLE_AOD_SUPER_WALLPAPER, rule.action)
+        assertTrue(rule.matches("supportSuperWallpaperMode", "boolean", emptyList()))
+        assertFalse(rule.matches("supportSuperWallpaperMode", "boolean", listOf("int")))
+        assertFalse(rule.matches("supportSuperWallpaperMode", "int", emptyList()))
+    }
+
+    @Test
+    fun dynamicWallpaperZoomCompatibilityMatchesBothVerifiedWallpaperEngines() {
+        val profiles = HookProfiles.miWallpaper.filter {
+            it.rules.any { rule -> rule.action == HookAction.ENABLE_DYNAMIC_WALLPAPER_ZOOM }
+        }
+        val expectedClasses = setOf(
+            "com.miui.miwallpaper.wallpaperservice.ImageWallpaper\$DesktopEngine",
+            "com.miui.miwallpaper.wallpaperservice.MiuiKeyguardPictorialWallpaper\$KeyguardEngine",
+        )
+
+        assertEquals(expectedClasses, profiles.map { it.className }.toSet())
+        profiles.forEach { profile ->
+            val rule = profile.rules.single()
+            assertTrue(rule.matches("shouldZoomOutWallpaper", "boolean", emptyList()))
+            assertFalse(rule.matches("shouldZoomOutWallpaper", "boolean", listOf("int")))
+            assertFalse(rule.matches("shouldZoomOutWallpaper", "int", emptyList()))
+        }
+    }
+
+    @Test
+    fun advancedAodHooksMatchOnlyVerifiedPlatformMethodShapes() {
+        val rules = HookProfiles.aod
+            .first { it.className == "com.miui.aod.Utils" }
+            .rules
+            .associateBy { it.action }
+
+        assertTrue(
+            rules.getValue(HookAction.AOD_NOTIFICATION_ANIMATION)
+                .matches("isAodAnimateEnable", "boolean", listOf("android.content.Context")),
+        )
+        assertTrue(
+            rules.getValue(HookAction.AOD_TEMPORARY_DURATION)
+                .matches("getTemporaryStyleDuration", "int", emptyList()),
+        )
+        assertTrue(
+            rules.getValue(HookAction.AOD_SMART_DURATION)
+                .matches("getSmartStyleDuration", "int", emptyList()),
+        )
+        assertTrue(
+            rules.getValue(HookAction.AOD_ALWAYS_WHILE_CHARGING)
+                .matches("isShowAlwaysWhenCharging", "boolean", listOf("android.content.Context")),
+        )
+        assertTrue(
+            rules.getValue(HookAction.AOD_ALLOW_POWER_SAVE)
+                .matches("needDisableAodInPowerSaveMode", "boolean", listOf("android.content.Context")),
+        )
+        assertFalse(
+            rules.getValue(HookAction.AOD_ALLOW_POWER_SAVE)
+                .matches("isAodEnable", "boolean", listOf("android.content.Context")),
+        )
+    }
+
+    @Test
+    fun wallpaperRenderingHooksMatchOnlyVerifiedMethodShapes() {
+        val engineRules = HookProfiles.miWallpaper
+            .first {
+                it.className == "com.miui.miwallpaper.wallpaperservice.UniversalWallpaper\$UniversalEngine"
+            }
+            .rules
+            .associateBy { it.action }
+        val videoRules = HookProfiles.miWallpaper
+            .first { it.className == "com.miui.maml.elements.video.BaseVideoView" }
+            .rules
+            .associateBy { it.action }
+
+        assertTrue(
+            engineRules.getValue(HookAction.DISABLE_WALLPAPER_COLOR_EXTRACTION)
+                .matches("supportsLocalColorExtraction", "boolean", emptyList()),
+        )
+        assertTrue(
+            engineRules.getValue(HookAction.DISABLE_WALLPAPER_PARALLAX).matches(
+                "onOffsetsChanged",
+                "void",
+                listOf("float", "float", "float", "float", "int", "int"),
+            ),
+        )
+        assertTrue(
+            engineRules.getValue(HookAction.DISABLE_WALLPAPER_DIM)
+                .matches("onDimAmountChanged", "void", listOf("float")),
+        )
+        assertTrue(videoRules.getValue(HookAction.MUTE_WALLPAPER_VIDEO).matches("setVolume", "void", listOf("float")))
+        assertTrue(videoRules.getValue(HookAction.LOOP_WALLPAPER_VIDEO).matches("setLooping", "void", listOf("boolean")))
+        assertTrue(videoRules.getValue(HookAction.SCALE_WALLPAPER_VIDEO).matches("setScaleMode", "void", listOf("int")))
+        assertFalse(videoRules.getValue(HookAction.MUTE_WALLPAPER_VIDEO).matches("setVolume", "boolean", listOf("float")))
     }
 
     @Test
@@ -456,7 +579,7 @@ class HookProfilesTest {
             "onMiuiClockViewCreated", "setData", "setBg", "updateAODStyle",
             "updateStyleInfoForPreview", "initStyleInfoSelected", "onColorPickComplete",
             "updateClockColor", "onSlide", "isEditorSetLockWallpaper", "isInValid",
-            "supportSuperWallpaperMode", "isSupportDepth", "isSupportHierarchy",
+            "isSupportDepth", "isSupportHierarchy",
             "supportFilter", "getStyleInfo", "getClockStyleInfo",
         )
         assertFalse(HookProfiles.aod.flatMap { it.rules }.any { rule ->

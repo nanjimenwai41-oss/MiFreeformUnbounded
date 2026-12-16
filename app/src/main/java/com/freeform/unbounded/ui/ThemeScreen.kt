@@ -31,7 +31,6 @@ import androidx.compose.material.icons.automirrored.rounded.MenuOpen
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Wallpaper
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.ViewCarousel
@@ -56,6 +55,7 @@ import com.freeform.unbounded.DEFAULT_MAX_PREDICTIVE_BACK_PROGRESS
 import com.freeform.unbounded.MAX_MAX_PREDICTIVE_BACK_PROGRESS
 import com.freeform.unbounded.MIN_MAX_PREDICTIVE_BACK_PROGRESS
 import com.freeform.unbounded.MIN_PAGE_SCALE
+import com.freeform.unbounded.NavigationBarStyle
 import com.freeform.unbounded.MAX_PAGE_SCALE
 import com.freeform.unbounded.ui.theme.effectiveFor
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -159,23 +159,26 @@ internal fun ThemeScreen(
                                 selectedIndex = ThemePaletteStyle.entries.indexOf(settings.paletteStyle).coerceAtLeast(0),
                                 onSelectedIndexChange = { AppSettingsRepository.setPaletteStyle(ThemePaletteStyle.entries[it]) },
                             )
-                            val specs = ThemeColorSpec.entries
+                            val systemPalette = settings.seedColor == AppSettings.DEFAULT_SEED_COLOR
+                            val cmf = settings.paletteStyle == ThemePaletteStyle.Cmf
+                            val specs = ThemeColorSpec.entries.filter { it.effectiveFor(settings.paletteStyle) == it }
+                            val effectiveSpec = settings.colorSpec.effectiveFor(settings.paletteStyle)
                             Os4DropdownPreference(
                                 title = "色彩规范",
-                                enabled = settings.seedColor != AppSettings.DEFAULT_SEED_COLOR &&
-                                    settings.paletteStyle != ThemePaletteStyle.Cmf,
-                                summary = if (settings.paletteStyle == ThemePaletteStyle.Cmf) {
-                                    "CMF 使用 OS4 Material 2026 色彩规范"
-                                } else if (settings.seedColor == AppSettings.DEFAULT_SEED_COLOR) {
-                                    "由系统动态颜色提供"
-                                } else if (settings.colorSpec == settings.colorSpec.effectiveFor(settings.paletteStyle)) {
-                                    settings.colorSpec.displayName()
-                                } else {
-                                    "当前风格使用 Material 2021"
+                                enabled = !systemPalette && !cmf && specs.size > 1,
+                                summary = when {
+                                    systemPalette -> "由系统动态颜色提供"
+                                    cmf -> "由 CMF 风格提供"
+                                    specs.size == 1 -> "当前风格仅支持这一规范"
+                                    else -> "选择调色板生成规范"
                                 },
                                 startAction = { Icon(Icons.Rounded.DesignServices, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
-                                items = specs.map { it.displayName() },
-                                selectedIndex = specs.indexOf(settings.colorSpec).coerceAtLeast(0),
+                                items = when {
+                                    systemPalette -> listOf("跟随系统")
+                                    cmf -> listOf("CMF（OS4）")
+                                    else -> specs.map { it.displayName() }
+                                },
+                                selectedIndex = if (systemPalette || cmf) 0 else specs.indexOf(effectiveSpec),
                                 onSelectedIndexChange = { AppSettingsRepository.setColorSpec(specs[it]) },
                             )
                         }
@@ -195,20 +198,19 @@ internal fun ThemeScreen(
                     }
                     Os4SwitchPreference(
                         title = "悬浮底栏",
-                        summary = "使用 KernelSU 风格的悬浮底栏",
+                        summary = "启用下方所选样式",
                         startAction = { Icon(Icons.Rounded.CallToAction, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
                         checked = settings.floatingBottomBar,
                         onCheckedChange = AppSettingsRepository::setFloatingBottomBar,
                     )
-                    AnimatedVisibility(
-                        visible = settings.enableBlur && settings.floatingBottomBar && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
-                    ) {
-                        Os4SwitchPreference(
-                            title = "液态玻璃",
-                            summary = "启用悬浮底栏的液态玻璃效果",
-                            startAction = { Icon(Icons.Rounded.WaterDrop, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
-                            checked = settings.floatingBottomBarBlur,
-                            onCheckedChange = AppSettingsRepository::setFloatingBottomBarBlur,
+                    AnimatedVisibility(visible = settings.floatingBottomBar) {
+                        Os4DropdownPreference(
+                            title = "底栏样式",
+                            summary = settings.navigationBarStyle.label,
+                            startAction = { Icon(Icons.Rounded.Style, null, Modifier.padding(end = 16.dp), tint = MiuixTheme.colorScheme.primary) },
+                            items = NavigationBarStyle.entries.map { it.label },
+                            selectedIndex = NavigationBarStyle.entries.indexOf(settings.navigationBarStyle),
+                            onSelectedIndexChange = { AppSettingsRepository.setNavigationBarStyle(NavigationBarStyle.entries[it]) },
                         )
                     }
                     Os4SwitchPreference(

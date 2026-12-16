@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircleOutline
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freeform.unbounded.AppSettings
+import com.freeform.unbounded.NavigationBarStyle
 import com.freeform.unbounded.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -51,7 +53,7 @@ internal fun ThemePreviewCard(settings: AppSettings) {
     val useRail = configuration.screenWidthDp / settings.pageScale >= 600f
     val colors = MiuixTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
-    val backdrop = rememberBlurBackdrop(settings.enableBlur && settings.floatingBottomBarBlur)
+    val backdrop = rememberBlurBackdrop(settings.enableBlur)
     // 直接使用应用当前色板，避免预览再次生成 Monet 色板造成颜色偏差。
     val accent = if (settings.monetEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         colors.primary.copy(alpha = if (isInDarkTheme()) 0.36f else 0.16f).compositeOver(colors.surfaceContainerHigh)
@@ -117,20 +119,43 @@ internal fun ThemePreviewCard(settings: AppSettings) {
             }
             if (!useRail) {
                 val floating = settings.floatingBottomBar
-                val navShape = RoundedCornerShape(if (floating) 18.dp else 0.dp)
-                val glass = floating && backdrop != null
+                val style = settings.navigationBarStyle
+                val barShape = when {
+                    !floating -> RoundedCornerShape(0.dp)
+                    style == NavigationBarStyle.OS3 -> RoundedCornerShape(18.dp)
+                    else -> CircleShape
+                }
+                val barHeight = when {
+                    !floating -> 34.dp
+                    style == NavigationBarStyle.LIQUID_GLASS -> 32.dp
+                    else -> 28.dp
+                }
+                val barBackground = when {
+                    !floating -> colors.surfaceContainer
+                    style == NavigationBarStyle.OS3 -> colors.surfaceContainer
+                    style == NavigationBarStyle.OS4 -> colors.surfaceContainerHigh.copy(alpha = 0.94f)
+                    else -> colors.surfaceContainer.copy(alpha = 0.42f)
+                }
                 Row(
                     Modifier.align(Alignment.BottomCenter)
                         .padding(horizontal = if (floating) 12.dp else 0.dp, vertical = if (floating) 8.dp else 0.dp)
-                        .fillMaxWidth(if (floating) 0.86f else 1f).height(if (floating) 28.dp else 34.dp)
-                        .clip(navShape)
-                        .then(if (glass) Modifier.textureBlur(
+                        .fillMaxWidth(if (floating) 0.86f else 1f).height(barHeight)
+                        .clip(barShape)
+                        .then(if (backdrop != null && floating) Modifier.textureBlur(
                             backdrop = backdrop,
-                            shape = navShape,
-                            blurRadius = 8f,
-                            colors = BlurColors(blendColors = listOf(BlendColorEntry(colors.surfaceContainer.copy(alpha = 0.65f)))),
-                        ) else Modifier.background(colors.surfaceContainer))
-                        .border(if (floating) 0.5.dp else 0.dp, colors.outline.copy(alpha = 0.4f), navShape),
+                            shape = barShape,
+                            blurRadius = 30f,
+                            colors = BlurColors(blendColors = listOf(BlendColorEntry(barBackground))),
+                        ) else Modifier.background(barBackground))
+                        .border(
+                            width = when {
+                                !floating || style == NavigationBarStyle.OS3 -> 0.dp
+                                style == NavigationBarStyle.OS4 -> 0.5.dp
+                                else -> 1.dp
+                            },
+                            color = colors.outline.copy(alpha = if (style == NavigationBarStyle.LIQUID_GLASS) 0.7f else 0.4f),
+                            shape = barShape,
+                        ),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) { PreviewNavIcons(settings.navigationBadge) }

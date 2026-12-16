@@ -23,7 +23,7 @@ internal data class AppSettings(
     val colorSpec: ThemeColorSpec = ThemeColorSpec.Spec2025,
     val enableBlur: Boolean = true,
     val floatingBottomBar: Boolean = false,
-    val floatingBottomBarBlur: Boolean = true,
+    val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.OS4,
     val navigationBadge: Boolean = false,
     val predictiveBack: Boolean = false,
     val maxPredictiveBackProgress: Float = DEFAULT_MAX_PREDICTIVE_BACK_PROGRESS,
@@ -37,6 +37,12 @@ internal data class AppSettings(
     }
 }
 
+internal enum class AppSettingsRestoreResult {
+    SAVED,
+    FAILED,
+    FAILED_PARTIAL,
+}
+
 internal object AppSettingsRepository {
     private const val FILE_NAME = "appearance_settings"
     private const val LEGACY_DEFAULT_SEED_COLOR = 0xFF2F7D4A.toInt()
@@ -47,8 +53,35 @@ internal object AppSettingsRepository {
     fun init(context: Context) {
         if (preferences != null) return
         preferences = context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        val loaded = read()
+        _settings.value = loaded
+        preferences?.edit()
+            ?.putString("navigation_bar_style", loaded.navigationBarStyle.key)
+            ?.remove("floating_bottom_bar_blur")
+            ?.apply()
         preferences?.edit()?.remove("fine_adjustment_color")?.apply()
-        _settings.value = read()
+    }
+
+    fun snapshot(): AppSettings = _settings.value
+
+    fun restore(value: AppSettings): AppSettingsRestoreResult {
+        val prefs = preferences ?: return AppSettingsRestoreResult.FAILED
+        val previous = _settings.value
+        val committed = runCatching {
+            prefs.edit().writeSettings(value).commit()
+        }.getOrDefault(false)
+        if (!committed) {
+            val rolledBack = runCatching {
+                prefs.edit().writeSettings(previous).commit()
+            }.getOrDefault(false)
+            if (!rolledBack) {
+                runCatching { read() }.getOrNull()?.let { _settings.value = it }
+                return AppSettingsRestoreResult.FAILED_PARTIAL
+            }
+            return AppSettingsRestoreResult.FAILED
+        }
+        _settings.value = value
+        return AppSettingsRestoreResult.SAVED
     }
 
     fun setDarkMode(value: DarkMode) = update { it.copy(darkMode = value) }
@@ -58,7 +91,7 @@ internal object AppSettingsRepository {
     fun setColorSpec(value: ThemeColorSpec) = update { it.copy(colorSpec = value) }
     fun setEnableBlur(value: Boolean) = update { it.copy(enableBlur = value) }
     fun setFloatingBottomBar(value: Boolean) = update { it.copy(floatingBottomBar = value) }
-    fun setFloatingBottomBarBlur(value: Boolean) = update { it.copy(floatingBottomBarBlur = value) }
+    fun setNavigationBarStyle(value: NavigationBarStyle) = update { it.copy(navigationBarStyle = value) }
     fun setNavigationBadge(value: Boolean) = update { it.copy(navigationBadge = value) }
     fun setPredictiveBack(value: Boolean) = update { it.copy(predictiveBack = value) }
     fun setMaxPredictiveBackProgress(value: Float) = update {
@@ -77,31 +110,39 @@ internal object AppSettingsRepository {
     private fun update(transform: (AppSettings) -> AppSettings) {
         val value = transform(_settings.value)
         _settings.value = value
-        preferences?.edit()?.apply {
-            putString("dark_mode", value.darkMode.name)
-            putBoolean("monet", value.monetEnabled)
-            putInt("seed_color", value.seedColor)
-            putString("palette_style", value.paletteStyle.name)
-            putString("color_spec", value.colorSpec.name)
-            putBoolean("enable_blur", value.enableBlur)
-            putBoolean("floating_bottom_bar", value.floatingBottomBar)
-            putBoolean("floating_bottom_bar_blur", value.floatingBottomBarBlur)
-            putBoolean("navigation_badge", value.navigationBadge)
-            putBoolean("enable_predictive_back", value.predictiveBack)
-            putFloat("max_predictive_back_progress", value.maxPredictiveBackProgress)
-            putBoolean("fine_adjustment_enabled", value.fineAdjustmentEnabled)
-            putBoolean("swipe_dismiss", value.swipeDismiss)
-            putString("pager_gesture_mode", value.pagerGestureMode.name)
-            putFloat("page_scale", value.pageScale)
-            remove("fine_adjustment_color")
-            remove("predictive_back")
-            remove("ui_mode")
-        }?.apply()
+        preferences?.edit()?.writeSettings(value)?.apply()
+    }
+
+    private fun android.content.SharedPreferences.Editor.writeSettings(value: AppSettings) = apply {
+        putString("dark_mode", value.darkMode.name)
+        putBoolean("monet", value.monetEnabled)
+        putInt("seed_color", value.seedColor)
+        putString("palette_style", value.paletteStyle.name)
+        putString("color_spec", value.colorSpec.name)
+        putBoolean("enable_blur", value.enableBlur)
+        putBoolean("floating_bottom_bar", value.floatingBottomBar)
+        putString("navigation_bar_style", value.navigationBarStyle.key)
+        remove("floating_bottom_bar_blur")
+        putBoolean("navigation_badge", value.navigationBadge)
+        putBoolean("enable_predictive_back", value.predictiveBack)
+        putFloat("max_predictive_back_progress", value.maxPredictiveBackProgress)
+        putBoolean("fine_adjustment_enabled", value.fineAdjustmentEnabled)
+        putBoolean("swipe_dismiss", value.swipeDismiss)
+        putString("pager_gesture_mode", value.pagerGestureMode.name)
+        putFloat("page_scale", value.pageScale)
+        remove("fine_adjustment_color")
+        remove("predictive_back")
+        remove("ui_mode")
     }
 
     private fun read(): AppSettings {
         val prefs = preferences ?: return AppSettings()
         val legacyBlur = prefs.getBoolean("bottom_bar_blur", true)
+        val legacyBarGlass = if (prefs.contains("floating_bottom_bar_blur")) {
+            prefs.getBoolean("floating_bottom_bar_blur", true)
+        } else {
+            null
+        }
         return AppSettings(
             darkMode = enumValue(prefs.getString("dark_mode", null), DarkMode.SYSTEM),
             monetEnabled = prefs.getBoolean("monet", false),
@@ -113,7 +154,10 @@ internal object AppSettingsRepository {
             colorSpec = readColorSpec(prefs.getString("color_spec", null)),
             enableBlur = prefs.getBoolean("enable_blur", legacyBlur),
             floatingBottomBar = prefs.getBoolean("floating_bottom_bar", false),
-            floatingBottomBarBlur = prefs.getBoolean("floating_bottom_bar_blur", legacyBlur),
+            navigationBarStyle = migrateNavigationBarStyle(
+                savedStyleKey = prefs.getString("navigation_bar_style", null),
+                legacyLiquidGlassEnabled = legacyBarGlass,
+            ),
             navigationBadge = prefs.getBoolean("navigation_badge", false),
             predictiveBack = prefs.getBoolean(
                 "enable_predictive_back",

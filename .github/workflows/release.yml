@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - 'v*.*.*'
+      - 'new-v*.*.*'
 
 permissions:
   contents: write
@@ -70,18 +70,26 @@ jobs:
           done
 
       - name: Run release checks and build
-        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:lintMigration :app:assembleMigration --no-daemon --stacktrace
 
       - name: Verify packaged native library
-        run: python tools/verify-native.py --variant release
+        run: |
+          python tools/verify-native.py --variant release
+          python tools/verify-native.py --variant migration
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -type f -name zipalign | sort -V | tail -n 1)
+          "$ZIPALIGN" -c -P 16 4 app/build/outputs/apk/release/app-release.apk
+          "$ZIPALIGN" -c -P 16 4 app/build/outputs/apk/migration/app-migration.apk
 
       - name: Verify Release APK identity and prepare checksums
         run: |
           python tools/verify-release-apk.py
+          python tools/verify-release-apk.py --migration
           mkdir -p release-assets
-          cp app/build/outputs/apk/release/app-release.apk "release-assets/MiFreeformUnbounded-${GITHUB_REF_NAME}.apk"
+          version="${GITHUB_REF_NAME#new-}"
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/MiFreeformUnbounded-$version.apk"
+          cp app/build/outputs/apk/migration/app-migration.apk "release-assets/MiFreeformUnbounded-migration-$version.apk"
           cd release-assets
-          sha256sum "MiFreeformUnbounded-${GITHUB_REF_NAME}.apk" > SHA256SUMS.txt
+          sha256sum *.apk > SHA256SUMS.txt
 
       - name: Publish GitHub Release with APK
         env:
@@ -89,7 +97,7 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" \
             release-assets/* \
-            --title "MiFreeformUnbounded ${GITHUB_REF_NAME}" \
+            --title "MiFreeformUnbounded ${GITHUB_REF_NAME#new-}" \
             --verify-tag \
             --notes-file "releases/${GITHUB_REF_NAME}.md" \
             --prerelease=${{ steps.version.outputs.prerelease }} \

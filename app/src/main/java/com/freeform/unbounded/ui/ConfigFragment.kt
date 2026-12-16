@@ -21,6 +21,8 @@ import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -73,6 +75,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun ConfigScreen(
     onOpenFreeformBoundary: () -> Unit,
+    onOpenAodWallpaperOptions: () -> Unit,
     enableBlur: Boolean,
     contentBottomPadding: Dp,
 ) {
@@ -115,6 +118,23 @@ internal fun ConfigScreen(
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Os4ArrowPreference(
+                            title = "息屏与壁纸效果",
+                            summary = "通知动画、显示时长、动态壁纸视频和显示行为",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Tune,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 16.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                            onClick = onOpenAodWallpaperOptions,
+                        )
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Os4ArrowPreference(
                             title = "自由窗口边界保护",
                             summary = "总开关、最小可见距离和精细调节",
                             startAction = {
@@ -149,7 +169,7 @@ internal fun ConfigScreen(
                         )
                         Os4SwitchPreference(
                             title = "超级壁纸景深",
-                            summary = "将动态壁纸景深用于超级壁纸；修改后重启系统界面",
+                            summary = "目前仅支持雪山超级壁纸，修改后重启系统界面",
                             startAction = {
                                 Icon(
                                     Icons.Rounded.Layers,
@@ -161,13 +181,42 @@ internal fun ConfigScreen(
                             checked = config.superWallpaperDepthEnabled,
                             onCheckedChange = ConfigRepository::setSuperWallpaperDepthEnabled,
                         )
+
+                        Os4SwitchPreference(
+                            title = "AOD 动态壁纸",
+                            summary = "允许息屏显示使用超级壁纸样式；修改后重启息屏编辑",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.Wallpaper,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 16.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                            checked = config.aodDynamicWallpaperEnabled,
+                            onCheckedChange = ConfigRepository::setAodDynamicWallpaperEnabled,
+                        )
+                        Os4SwitchPreference(
+                            title = "动态壁纸打开与返回缩放",
+                            summary = "进入应用时放大壁纸，返回时恢复比例。修改后重启 MiWallpaper",
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.ZoomIn,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 16.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                            },
+                            checked = config.wallpaperZoomEnabled,
+                            onCheckedChange = ConfigRepository::setWallpaperZoomEnabled,
+                        )
                     }
                 }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Os4ArrowPreference(
                             title = "恢复默认配置",
-                            summary = "边缘距离 196px · 模块功能均关闭",
+                            summary = "边缘距离 196px · 息屏与壁纸效果恢复默认",
                             onClick = {
                                 showResetWarning = true
                             },
@@ -562,7 +611,7 @@ private fun ResetConfigWarningDialog(
         maxWidth = 640.dp,
     ) {
         Text(
-            text = "将边缘距离恢复为 196px，并关闭自由窗口边界保护、强制玻璃时钟和超级壁纸景深。此操作会同步写入模块配置，是否继续？",
+            text = "边缘距离将恢复为 196px，自由窗口边界保护、玻璃时钟和超级壁纸景深将关闭。所有息屏与壁纸效果也将恢复默认。是否继续？",
             style = MiuixTheme.textStyles.body1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.padding(bottom = 20.dp),

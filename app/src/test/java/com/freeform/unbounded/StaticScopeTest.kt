@@ -21,7 +21,7 @@ class StaticScopeTest {
             "com.miui.miwallpaper.unknown",
             "com.miui.miwallpaper.snowmountain.fake:wallpaper",
             "example.com.miui.miwallpaper",
-            "com.freeform.unbounded",
+            "io.github.nanjimenwai41_oss.mifreeformunbounded",
         ).forEach { assertFalse(it, RestartScopes.containsProcess(it)) }
     }
 }

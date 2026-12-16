@@ -26,7 +26,7 @@ def main():
 
     boot = save("boot-before.txt", "shell", "cat", "/proc/sys/kernel/random/boot_id")
     save("processes.txt", "shell", "ps", "-A", "-o", "PID,NAME")
-    save("package.txt", "shell", "dumpsys", "package", "com.freeform.unbounded")
+    save("package.txt", "shell", "dumpsys", "package", "io.github.nanjimenwai41_oss.mifreeformunbounded")
     save("power-before.txt", "shell", "dumpsys", "power")
     save("thermal-before.txt", "shell", "dumpsys", "thermalservice")
     adb("shell", "dumpsys", "SurfaceFlinger", "--timestats", "-enable", "-clear")

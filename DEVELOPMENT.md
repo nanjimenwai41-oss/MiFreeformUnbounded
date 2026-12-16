@@ -40,29 +40,33 @@ APK 使用 Gradle `externalNativeBuild` 的产物。`tools/verify-native.py` 比
 唯一版本源是根目录 `version.properties`：
 
 ```properties
-versionName=3.1.1-rc.1
-versionCode=20261096
-releaseChannel=prerelease
+versionName=1.0.0
+versionCode=1
+migrationVersionCode=20261098
+releaseChannel=stable
 ```
 
 - Gradle 从该文件设置 Android 版本，并生成 `BuildConfig` 和 APK 内的 Xposed `module.prop`。模板位于 `app/src/main/xposed/module.prop`，不手工维护第二份版本号。
 - 修复递增 PATCH，兼容功能递增 MINOR，不兼容变更递增 MAJOR。预发布使用 `-rc.N` 或 `-beta.N`，正式版不带后缀。
 - `releaseChannel` 为 `prerelease` 或 `stable`，必须与版本后缀一致。发布工作流使用校验后的通道，不把预发布设为 Latest。
+- 新包名使用 `new-v` 标签和独立的 `versionCode`。旧包名迁移包延续旧版的安装序号，使用 `migrationVersionCode`。
 - `versionCode` 是 Android 安装序号，每个分发构建递增，不按日期、月份或通道重置。不能复用已分发的序号，且不得超过 `2100000000`。
 - 普通源码提交不必生成新版本。准备分发时才更新版本。
 
 ## 发布
 
-发布需要用户明确要求。更新版本源、中英文更新日志和 `releases/v<版本>.md`。README 只更新用户需要的版本链接与兼容信息；不写测试门禁、仓库流程、构建路径或 UI 改动清单。
+发布需要用户明确要求。更新版本源、中英文更新日志和 `releases/new-v<版本>.md`。README 只更新用户需要的版本链接与兼容信息；不写测试门禁、仓库流程、构建路径或 UI 改动清单。
 
 先运行本次改动所需的本地验证。完整发布门禁由标签工作流执行：
 
 ```powershell
 python -B -m unittest discover -s tools/tests -p 'test_*.py'
-python tools/verify-version.py --tag v3.1.1-rc.1 --previous-ref v3.1.0
-.\gradlew.bat :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --no-daemon --console=plain
+python tools/verify-version.py --tag new-v1.0.0 --previous-ref v3.1.1-rc.2
+.\gradlew.bat :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:lintMigration :app:assembleMigration --no-daemon --console=plain
 python tools/verify-native.py --variant release
 python tools/verify-release-apk.py
+python tools/verify-native.py --variant migration
+python tools/verify-release-apk.py --migration
 ```
 
 版本生成、签名和打包发生变化时，本地也执行这组完整门禁。其他改动无需在本地与 CI 重复全部检查。实验导出是可选操作，`tools/export-experiment.ps1` 只复制标准 APK，不移动或删除原文件。
@@ -73,8 +77,8 @@ python tools/verify-release-apk.py
 
 ```powershell
 git push origin main
-git tag -a v3.1.1-rc.1 -m "Pre-release v3.1.1-rc.1"
-git push origin v3.1.1-rc.1
+git tag -a new-v1.0.0 -m "Release v1.0.0"
+git push origin new-v1.0.0
 ```
 
 工作流检查标签属于 `main`，核对发布基准和版本，运行单元测试、lint、Release 构建及 APK 校验，再发布版本命名的 APK 和 `SHA256SUMS.txt`。工作流成功、发布类型正确且公开附件校验通过才算发布完成。失败时修正原因并重跑；不移动已公开标签或替换既有附件。

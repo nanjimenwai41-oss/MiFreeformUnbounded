@@ -5,6 +5,19 @@ import java.lang.reflect.Method
 
 internal enum class HookAction {
     DISABLE_BOOLEAN,
+    ENABLE_AOD_SUPER_WALLPAPER,
+    ENABLE_DYNAMIC_WALLPAPER_ZOOM,
+    AOD_NOTIFICATION_ANIMATION,
+    AOD_TEMPORARY_DURATION,
+    AOD_SMART_DURATION,
+    AOD_ALWAYS_WHILE_CHARGING,
+    AOD_ALLOW_POWER_SAVE,
+    MUTE_WALLPAPER_VIDEO,
+    LOOP_WALLPAPER_VIDEO,
+    SCALE_WALLPAPER_VIDEO,
+    DISABLE_WALLPAPER_COLOR_EXTRACTION,
+    DISABLE_WALLPAPER_PARALLAX,
+    DISABLE_WALLPAPER_DIM,
     FREE_HORIZONTAL_FRICTION,
     PRESERVE_HORIZONTAL_DRAG_SESSION,
     PRESERVE_HORIZONTAL_STABLE_OFFSET,
@@ -65,6 +78,28 @@ internal data class MethodHookRule(
         ) return false
         return when (action) {
             HookAction.DISABLE_BOOLEAN -> returnType == "boolean"
+            HookAction.ENABLE_AOD_SUPER_WALLPAPER -> returnType == "boolean" &&
+                parameterTypes.isEmpty()
+            HookAction.ENABLE_DYNAMIC_WALLPAPER_ZOOM -> returnType == "boolean" &&
+                parameterTypes.isEmpty()
+            HookAction.AOD_NOTIFICATION_ANIMATION,
+            HookAction.AOD_ALWAYS_WHILE_CHARGING,
+            HookAction.AOD_ALLOW_POWER_SAVE -> returnType == "boolean" &&
+                parameterTypes == listOf("android.content.Context")
+            HookAction.AOD_TEMPORARY_DURATION,
+            HookAction.AOD_SMART_DURATION -> returnType == "int" && parameterTypes.isEmpty()
+            HookAction.MUTE_WALLPAPER_VIDEO -> returnType == "void" &&
+                parameterTypes == listOf("float")
+            HookAction.LOOP_WALLPAPER_VIDEO -> returnType == "void" &&
+                parameterTypes == listOf("boolean")
+            HookAction.SCALE_WALLPAPER_VIDEO -> returnType == "void" &&
+                parameterTypes == listOf("int")
+            HookAction.DISABLE_WALLPAPER_COLOR_EXTRACTION -> returnType == "boolean" &&
+                parameterTypes.isEmpty()
+            HookAction.DISABLE_WALLPAPER_PARALLAX -> returnType == "void" &&
+                parameterTypes == listOf("float", "float", "float", "float", "int", "int")
+            HookAction.DISABLE_WALLPAPER_DIM -> returnType == "void" &&
+                parameterTypes == listOf("float")
             HookAction.FREE_HORIZONTAL_FRICTION -> returnType == Rect::class.java.name &&
                 parameterTypes == listOf(
                     "android.content.Context",
@@ -507,6 +542,18 @@ internal object HookProfiles {
 
     val miWallpaper = listOf(
         ClassHookProfile(
+            "com.miui.miwallpaper.wallpaperservice.ImageWallpaper\$DesktopEngine",
+            listOf(
+                MethodHookRule(setOf("shouldZoomOutWallpaper"), HookAction.ENABLE_DYNAMIC_WALLPAPER_ZOOM),
+            ),
+        ),
+        ClassHookProfile(
+            "com.miui.miwallpaper.wallpaperservice.MiuiKeyguardPictorialWallpaper\$KeyguardEngine",
+            listOf(
+                MethodHookRule(setOf("shouldZoomOutWallpaper"), HookAction.ENABLE_DYNAMIC_WALLPAPER_ZOOM),
+            ),
+        ),
+        ClassHookProfile(
             "java.util.concurrent.ConcurrentHashMap",
             listOf(observeWallpaperRegistration),
         ),
@@ -520,7 +567,20 @@ internal object HookProfiles {
         ),
         ClassHookProfile(
             "com.miui.miwallpaper.wallpaperservice.UniversalWallpaper\$UniversalEngine",
-            listOf(observeWallpaperRegistration),
+            listOf(
+                observeWallpaperRegistration,
+                MethodHookRule(setOf("supportsLocalColorExtraction"), HookAction.DISABLE_WALLPAPER_COLOR_EXTRACTION),
+                MethodHookRule(setOf("onOffsetsChanged"), HookAction.DISABLE_WALLPAPER_PARALLAX),
+                MethodHookRule(setOf("onDimAmountChanged"), HookAction.DISABLE_WALLPAPER_DIM),
+            ),
+        ),
+        ClassHookProfile(
+            "com.miui.maml.elements.video.BaseVideoView",
+            listOf(
+                MethodHookRule(setOf("setVolume"), HookAction.MUTE_WALLPAPER_VIDEO),
+                MethodHookRule(setOf("setLooping"), HookAction.LOOP_WALLPAPER_VIDEO),
+                MethodHookRule(setOf("setScaleMode"), HookAction.SCALE_WALLPAPER_VIDEO),
+            ),
         ),
         ClassHookProfile(
             "com.miui.miwallpaper.wallpaperservice.UniversalWallpaper\$UniversalEngine\$2",
@@ -601,6 +661,22 @@ internal object HookProfiles {
 
     val aod = listOf(
         ClassHookProfile(
+            "com.miui.aod.Utils",
+            listOf(
+                MethodHookRule(setOf("isAodAnimateEnable"), HookAction.AOD_NOTIFICATION_ANIMATION),
+                MethodHookRule(setOf("getTemporaryStyleDuration"), HookAction.AOD_TEMPORARY_DURATION),
+                MethodHookRule(setOf("getSmartStyleDuration"), HookAction.AOD_SMART_DURATION),
+                MethodHookRule(setOf("isShowAlwaysWhenCharging"), HookAction.AOD_ALWAYS_WHILE_CHARGING),
+                MethodHookRule(setOf("needDisableAodInPowerSaveMode"), HookAction.AOD_ALLOW_POWER_SAVE),
+            ),
+        ),
+        ClassHookProfile(
+            "com.miui.aod.common.StyleInfo",
+            listOf(
+                MethodHookRule(setOf("supportSuperWallpaperMode"), HookAction.ENABLE_AOD_SUPER_WALLPAPER),
+            ),
+        ),
+        ClassHookProfile(
             "com.miui.keyguard.editor.viewmodel.EditFragmentViewModel\$Companion",
             listOf(allowGlassOnAnyWallpaper, preserveGlassEffect),
         ),
@@ -610,3 +686,26 @@ internal object HookProfiles {
         ),
     )
 }
+
+internal fun aodPowerSaveOverride(
+    originalResult: Boolean,
+    superSaveModeOpen: Boolean?,
+): Boolean = originalResult && superSaveModeOpen != false
+
+internal fun aodAlwaysWhileChargingOverride(
+    originalResult: Boolean,
+    charging: Boolean,
+): Boolean = originalResult || charging
+
+internal fun wallpaperOffsetsWithoutHorizontalParallax(
+    yOffset: Any?,
+    yOffsetStep: Any?,
+    yPixelOffset: Any?,
+): Array<Any?> = arrayOf<Any?>(
+    0.5f,
+    yOffset,
+    0f,
+    yOffsetStep,
+    0,
+    yPixelOffset,
+)

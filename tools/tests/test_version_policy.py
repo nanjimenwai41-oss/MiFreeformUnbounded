@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 import sys
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
@@ -11,6 +12,20 @@ spec.loader.exec_module(policy)
 
 
 class VersionPolicyTest(unittest.TestCase):
+    def test_package_migration_keeps_separate_install_sequences(self):
+        releases = [{"tag_name": tag, "published_at": "2026-12-16"}
+                    for tag in ("v3.1.1-rc.2", "new-v1.0.0", "new-v1.0.1")]
+        self.assertEqual("v3.1.1-rc.2", policy.select_previous_release(
+            releases[:2], "new-v1.0.0", lambda _: True))
+        self.assertEqual("new-v1.0.0", policy.select_previous_release(
+            releases, "new-v1.0.1", lambda _: True))
+        with patch.object(policy, "read_version", return_value=("3.1.1-rc.2", "20261097")):
+            policy.verify_package_upgrade("1.0.0", "1", "20261098", "v3.1.1-rc.2")
+            with self.assertRaises(ValueError):
+                policy.verify_package_upgrade("1.0.0", "1", "20261097", "v3.1.1-rc.2")
+        with patch.object(policy, "read_version", side_effect=[("1.0.0", "1"), ("1.0.0", "20261098")]):
+            policy.verify_package_upgrade("1.0.1", "2", "20261099", "new-v1.0.0")
+
     def test_release_channel_must_match_semver(self):
         policy.validate_channel("3.1.1-rc.1", "prerelease")
         policy.validate_channel("3.1.1", "stable")

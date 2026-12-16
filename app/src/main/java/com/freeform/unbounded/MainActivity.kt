@@ -1,7 +1,6 @@
 package com.freeform.unbounded
 
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -52,12 +52,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.freeform.unbounded.ui.AboutScreen
 import com.freeform.unbounded.ui.AboutModuleInfo
+import com.freeform.unbounded.ui.AodWallpaperOptionsScreen
 import com.freeform.unbounded.ui.SettingsScreen
 import com.freeform.unbounded.ui.BlurredBar
 import com.freeform.unbounded.ui.ConfigScreen
 import com.freeform.unbounded.ui.FreeformBoundaryScreen
 import com.freeform.unbounded.ui.HomeScreen
 import com.freeform.unbounded.ui.os4GlassMaterial
+import com.freeform.unbounded.ui.component.LiquidGlassNavigationBar
 import com.freeform.unbounded.ui.LocalMainNavigationVisibility
 import com.freeform.unbounded.ui.MainNavigationVisibility
 import androidx.compose.material.icons.rounded.Tune
@@ -67,6 +69,8 @@ import com.freeform.unbounded.ui.component.rememberMainPagerState
 import com.freeform.unbounded.ui.theme.FreeformUnboundedTheme
 import com.freeform.unbounded.ui.rememberBlurBackdrop
 import androidx.navigationevent.NavigationEventInfo
+import com.freeform.unbounded.NavigationBarStyle
+import com.freeform.unbounded.runtimeSafe
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -74,11 +78,18 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
+import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
+import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -86,6 +97,7 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -100,13 +112,22 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by AppSettingsRepository.settings.collectAsState()
+            val secondaryBackStack = rememberSaveable(saver = AppBackStackSaver) {
+                mutableStateListOf<NavKey>(AppRoute.Main)
+            }
+            var savedMainPage by rememberSaveable { mutableStateOf(0) }
             val systemDensity = LocalDensity.current
             val density = remember(systemDensity, settings.pageScale) {
                 Density(systemDensity.density * settings.pageScale, systemDensity.fontScale)
             }
             CompositionLocalProvider(LocalDensity provides density) {
                 FreeformUnboundedTheme(settings) {
-                    FreeformApp(settings = settings)
+                    FreeformApp(
+                        settings = settings,
+                        secondaryBackStack = secondaryBackStack,
+                        savedMainPage = savedMainPage,
+                        onMainPageChanged = { savedMainPage = it },
+                    )
                 }
             }
         }
@@ -159,6 +180,7 @@ private sealed interface AppRoute : NavKey {
     data object FreeformBoundary : AppRoute
     data object About : AppRoute
     data object Appearance : AppRoute
+    data object AodWallpaperOptions : AppRoute
 }
 
 private val AppBackStackSaver = listSaver<SnapshotStateList<NavKey>, Int>(
@@ -168,6 +190,7 @@ private val AppBackStackSaver = listSaver<SnapshotStateList<NavKey>, Int>(
             AppRoute.FreeformBoundary -> SECONDARY_FREEFORM_BOUNDARY
             AppRoute.About -> SECONDARY_ABOUT
             AppRoute.Appearance -> SECONDARY_APPEARANCE
+            AppRoute.AodWallpaperOptions -> SECONDARY_AOD_WALLPAPER
             else -> SECONDARY_MAIN
         }
     } },
@@ -177,6 +200,7 @@ private val AppBackStackSaver = listSaver<SnapshotStateList<NavKey>, Int>(
             SECONDARY_FREEFORM_BOUNDARY -> AppRoute.FreeformBoundary
             SECONDARY_ABOUT -> AppRoute.About
             SECONDARY_APPEARANCE -> AppRoute.Appearance
+            SECONDARY_AOD_WALLPAPER -> AppRoute.AodWallpaperOptions
             else -> AppRoute.Main
         }
     }.toMutableStateList<NavKey>() },
@@ -185,14 +209,13 @@ private val AppBackStackSaver = listSaver<SnapshotStateList<NavKey>, Int>(
 @Composable
 private fun FreeformApp(
     settings: AppSettings,
+    secondaryBackStack: SnapshotStateList<NavKey>,
+    savedMainPage: Int,
+    onMainPageChanged: (Int) -> Unit,
 ) {
-    val secondaryBackStack = rememberSaveable(saver = AppBackStackSaver) {
-        mutableStateListOf<NavKey>(AppRoute.Main)
-    }
     val status by ModuleStatusRepository.status.collectAsState()
     // 模块未激活时仍保留设置入口，由具体控件说明不可用原因。
     val tabs = MainTab.entries
-    var savedMainPage by rememberSaveable { mutableStateOf(0) }
     val pagerState = rememberPagerState(
         initialPage = savedMainPage.coerceIn(0, tabs.lastIndex),
         pageCount = { tabs.size },
@@ -208,7 +231,7 @@ private fun FreeformApp(
 
     val settledPage = mainPagerState.pagerState.settledPage
     LaunchedEffect(settledPage, tabs.size) {
-        savedMainPage = settledPage.coerceIn(0, tabs.lastIndex)
+        onMainPageChanged(settledPage.coerceIn(0, tabs.lastIndex))
     }
 
     LaunchedEffect(tabs.size) {
@@ -218,7 +241,7 @@ private fun FreeformApp(
     }
 
     val background = MiuixTheme.colorScheme.background
-    val glassSupported = settings.useLiquidGlass(Build.VERSION.SDK_INT)
+    val glassSupported = isRuntimeShaderSupported()
     val swipeDismiss = if (settings.swipeDismiss) NavSwipeDirection.LeftToRight else NavSwipeDirection.None
     val backdrop = rememberLayerBackdrop {
         drawRect(background)
@@ -244,6 +267,7 @@ private fun FreeformApp(
                         onOpenFreeformBoundary = { openSecondary(AppRoute.FreeformBoundary) },
                         onOpenAbout = { openSecondary(AppRoute.About) },
                         onOpenAppearance = { openSecondary(AppRoute.Appearance) },
+                        onOpenAodWallpaperOptions = { openSecondary(AppRoute.AodWallpaperOptions) },
                     )
                 }
                 entry<AppRoute.ModuleInfo>(swipeDismiss = swipeDismiss) {
@@ -257,6 +281,13 @@ private fun FreeformApp(
                 entry<AppRoute.Appearance>(swipeDismiss = swipeDismiss) {
                     ThemeScreen(
                         settings = settings,
+                        contentBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp,
+                        onBack = { popSecondary() },
+                    )
+                }
+                entry<AppRoute.AodWallpaperOptions>(swipeDismiss = swipeDismiss) {
+                    AodWallpaperOptionsScreen(
+                        enableBlur = settings.enableBlur,
                         contentBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp,
                         onBack = { popSecondary() },
                     )
@@ -319,6 +350,7 @@ private fun MainRoot(
     onOpenFreeformBoundary: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenAodWallpaperOptions: () -> Unit,
 ) {
     LaunchedEffect(mainPagerState.pagerState.currentPage) {
         mainPagerState.syncPage()
@@ -389,7 +421,7 @@ private fun MainRoot(
                         mode = pagerMode,
                     )
                     .then(
-                        if (!useRail && floating && settings.enableBlur && settings.floatingBottomBarBlur && glassSupported) {
+                        if (!useRail && floating && settings.enableBlur && glassSupported) {
                             Modifier.layerBackdrop(backdrop)
                         } else {
                             Modifier
@@ -406,6 +438,7 @@ private fun MainRoot(
                         enableBlur = settings.enableBlur,
                         contentBottomPadding = contentBottomPadding,
                         onOpenFreeformBoundary = onOpenFreeformBoundary,
+                        onOpenAodWallpaperOptions = onOpenAodWallpaperOptions,
                     )
                     MainTab.SETTINGS -> SettingsScreen(
                         enableBlur = settings.enableBlur,
@@ -426,13 +459,13 @@ private fun MainRoot(
                 label = "bottom-bar-tabs",
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) { targetTabs ->
-                GlassStyleFloatingBar(
+                FloatingNavigationBarContent(
                     settings = settings,
                     tabs = targetTabs,
                     selectedIndex = selectedPage,
                     onSelected = mainPagerState::animateToPage,
                     showStatusBadge = showStatusBadge,
-                    backdrop = backdrop,
+                    backdrop = backdrop.takeIf { settings.enableBlur && glassSupported },
                     glassSupported = glassSupported,
                 )
             }
@@ -463,15 +496,19 @@ private fun MainRoot(
 }
 
 @Composable
-private fun GlassStyleFloatingBar(
+private fun FloatingNavigationBarContent(
     settings: AppSettings,
     tabs: List<MainTab>,
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     showStatusBadge: Boolean,
-    backdrop: Backdrop,
+    backdrop: Backdrop?,
     glassSupported: Boolean,
 ) {
+    val style = settings.navigationBarStyle.runtimeSafe(
+        sdkInt = android.os.Build.VERSION.SDK_INT,
+        shaderSupported = glassSupported,
+    )
     val items = remember(tabs, settings.navigationBadge, showStatusBadge) {
         tabs.mapIndexed { index, tab ->
             GlassNavigationItem(
@@ -482,19 +519,70 @@ private fun GlassStyleFloatingBar(
             )
         }
     }
-    val glassBackdrop = if (glassSupported && settings.enableBlur && settings.floatingBottomBarBlur) backdrop else null
-    GlassNavigationBar(
-        items = items,
-        selectedIndex = selectedIndex,
-        onSelect = onSelected,
-        backdrop = glassBackdrop,
-        material = os4GlassMaterial(GlassNavigationBarDefaults.material(), 30.dp, 0.95f),
-        defaultWindowInsetsPadding = false,
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .widthIn(max = 76.dp * tabs.size + GlassNavigationBarDefaults.ContentPaddingHorizontal * 2)
-            .padding(bottom = 12.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-    )
+    val bottomPadding = 12.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    when (style) {
+        NavigationBarStyle.OS3 -> {
+            val container = MiuixTheme.colorScheme.surfaceContainer
+            val shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius)
+            val blurModifier = if (backdrop != null) {
+                Modifier.textureBlur(
+                    backdrop = backdrop,
+                    shape = shape,
+                    blurRadius = 30f,
+                    noiseCoefficient = 0f,
+                    colors = BlurDefaults.blurColors(
+                        blendColors = listOf(BlendColorEntry(container.copy(alpha = 0.95f))),
+                    ),
+                )
+            } else {
+                Modifier
+            }
+            FloatingNavigationBar(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = bottomPadding)
+                    .then(blurModifier),
+                color = if (backdrop != null) Color.Transparent else container,
+                defaultWindowInsetsPadding = false,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    FloatingNavigationBarItem(
+                        selected = selectedIndex == index,
+                        onClick = { onSelected(index) },
+                        icon = tab.icon,
+                        label = tab.label,
+                        badge = items[index].badge,
+                    )
+                }
+            }
+        }
+        NavigationBarStyle.OS4 -> GlassNavigationBar(
+            items = items,
+            selectedIndex = selectedIndex,
+            onSelect = onSelected,
+            backdrop = backdrop,
+            material = os4GlassMaterial(GlassNavigationBarDefaults.material(), 30.dp, 0.95f),
+            defaultWindowInsetsPadding = false,
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .widthIn(max = 76.dp * tabs.size + GlassNavigationBarDefaults.ContentPaddingHorizontal * 2)
+                .padding(bottom = bottomPadding),
+        )
+        NavigationBarStyle.LIQUID_GLASS -> LiquidGlassNavigationBar(
+            selectedIndex = selectedIndex,
+            onTabSelected = onSelected,
+            items = tabs.map { NavigationItem(icon = it.icon, label = it.label) },
+            badges = items.map { it.badge },
+            backdrop = backdrop,
+            blurRadius = 30.dp,
+            tintStrength = 0.95f,
+            enabled = true,
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .widthIn(max = 76.dp * tabs.size + GlassNavigationBarDefaults.ContentPaddingHorizontal * 2),
+        )
+    }
 }
 
 private enum class MainTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
@@ -508,3 +596,4 @@ private const val SECONDARY_MODULE_INFO = 1
 private const val SECONDARY_FREEFORM_BOUNDARY = 2
 private const val SECONDARY_ABOUT = 3
 private const val SECONDARY_APPEARANCE = 4
+private const val SECONDARY_AOD_WALLPAPER = 5

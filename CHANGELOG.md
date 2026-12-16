@@ -4,6 +4,13 @@
 
 ## 中文
 
+### v1.0.0 · 2026-12-16 · 正式版
+
+- 迁移到 LSPosed 获批的新包名，支持备份、导入模块配置和外观设置。旧版用户可用同签名迁移包导出配置。
+- 新增息屏通知动画、两种显示时长、充电常显与普通省电模式控制。动态壁纸增加视频静音、循环、缩放、局部取色、横向视差与暗化控制。
+- 增加动态壁纸缩放转场和息屏样式兼容选项。实际效果取决于系统和壁纸引擎。
+- 悬浮底栏可选 OS3、OS4 和液态玻璃，关闭后自动收起样式选项。
+
 ### v3.1.1-rc.2 · 2026-11-07 · 预发布
 
 - 修复普通动态壁纸切换到超级壁纸后，上一张壁纸的抠图前景残留：取消旧解析任务、清空静态抠图并移除原厂视频前景层。
@@ -379,6 +386,13 @@
 - 某些设备需要完整重启，而不是仅重启 SystemUI，才能重新加载静态作用域。
 
 ## English
+
+### v1.0.0 · 2026-12-16 · Stable
+
+- Switched to the application ID approved by LSPosed. Back up and import module and appearance settings using a matching migration APK for older installs.
+- Added controls for AOD notification animation, temporary and smart display durations, charging and regular battery saver. Live wallpaper options cover video muting, looping, scaling, local color extraction, horizontal parallax and dimming.
+- Added compatibility options for wallpaper zoom transitions and AOD styles. Support depends on the system and wallpaper engine.
+- Choose OS3, OS4 or liquid glass for the floating navigation bar. Turning it off hides the style selector.
 
 ### v3.1.1-rc.2 · 2026-11-07 · Prerelease
 

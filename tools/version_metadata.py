@@ -21,7 +21,7 @@ def parse_properties(text: str) -> dict[str, str]:
     return result
 
 
-def read_version(root: Path = ROOT, ref: str | None = None) -> tuple[str, str]:
+def read_version(root: Path = ROOT, ref: str | None = None, *, migration: bool = False) -> tuple[str, str]:
     def read(path: str) -> str | None:
         if ref is None:
             file = root / path
@@ -35,6 +35,8 @@ def read_version(root: Path = ROOT, ref: str | None = None) -> tuple[str, str]:
     properties = read("version.properties")
     if properties is not None:
         values = parse_properties(properties)
+        if migration:
+            return values["versionName"], values["migrationVersionCode"]
         return values["versionName"], values["versionCode"]
     if ref is None:
         raise ValueError("Missing version.properties")
